@@ -421,8 +421,8 @@ footer{max-width:1260px;margin:0 auto;padding:18px max(4vw,16px) 96px;color:var(
 // =====================================================================
 const T = {
   ar: {
-    title:"فرز الكسور الذكي", subtitle:"ترتيب أشعة اليد والمعصم حسب اشتباه الكسر",
-    heroTitle:"الأشعة الأخطر تُقرأ أولاً", heroSub:"ارفع أشعة اليد أو المعصم، وسيرتّبها النموذج حسب اشتباه الكسر ويحدد مكانه على الصورة، ويبقى القرار للطبيب.",
+    title:"فرز الكسور الذكي", subtitle:"ترتيب صور الأشعة حسب اشتباه الكسر",
+    heroTitle:"الأشعة الأخطر تُقرأ أولاً", heroSub:"ارفع صور الأشعة، وسيرتّبها النموذج حسب اشتباه الكسر ويحدد مكانه على الصورة، ويبقى القرار للطبيب.",
     heroCta:"ارفع صورة أشعة", heroAsk:"اسأل المساعد", themeDark:"الوضع الداكن", themeLight:"الوضع الفاتح",
     step1:"ارفع الصورة", step2:"النموذج يرتّب ويحدد المكان", step3:"الطبيب يراجع ويقرر", mAuc:"AUC على بيانات الاختبار", mRec:"من الكسور اكتُشفت", mImg:"صورة أشعة في البيانات",
     chatTitle:"المساعد الذكي", chatSub:"يشرح النتائج ويجيب عن أسئلتك", chatPh:"اكتب سؤالك…",
@@ -442,7 +442,7 @@ const T = {
     queue:n=>`قائمة الطبيب: ${n} حالات بانتظار المراجعة`,
     caseN:n=>`حالة ${n}`, suspicion:"نسبة الاشتباه", arrived:"وصلت",
     review:"تمت المراجعة", open:"فتح الحالة", reviewedAt:(t,m)=>`تمت المراجعة ${t} · الانتظار ${m}`,
-    late:"تجاوزت 10 دقائق دون مراجعة", analyzing:"جارٍ التحليل…", uploadErr:"تعذّر تحليل الصورة",
+    late:"تجاوزت 10 دقائق دون مراجعة", analyzing:"جارٍ التحليل…", uploadErr:"تعذّر تحليل الصورة", cpuSlow:"كارت الشاشة في هذا الجهاز لا يدعم التحليل، فيجري التحليل بالمعالج. قد يستغرق تحليل الصورة دقيقة أو أكثر وتتوقف الصفحة أثناءه.",
     summaryWait:"بانتظار الملخص من n8n…", summaryFail:"لم يصل ملخص من الـ Webhook", demoTag:"ملخص تجريبي من الصفحة (إلى أن يُجهَّز رابط n8n)",
     empty:"لا توجد حالات بعد. ارفع صورة أشعة للبدء.", exportCsv:"تصدير CSV", clearAll:"مسح الكل",
     clearAsk:"هل تريد مسح جميع الحالات من هذا الجهاز؟", yes:"نعم", no:"لا", cancel:"إلغاء", save:"حفظ",
@@ -463,11 +463,11 @@ const T = {
     disclaimer:"نموذج تعليمي، وليس للاستخدام السريري. القرار النهائي دائمًا للطبيب.",
     minutes:m=>m<1?"أقل من دقيقة":m===1?"دقيقة واحدة":m===2?"دقيقتان":m<=10?`${(+m).toLocaleString("ar-EG")} دقائق`:`${(+m).toLocaleString("ar-EG")} دقيقة`,
     resultWord:{fracture:"كسر",normal:"سليم"}, notImage:"هذا الملف ليس صورة", resend:"إعادة الإرسال",
-    demo:(c,L)=>`صورة أشعة ${c.region?L.regions[c.region]:"يد/معصم"}${c.age?`، العمر ${c.age}`:""}${c.sex?`، ${L.sexes[c.sex]}`:""}. نسبة اشتباه الكسر ${Math.min(99,Math.round(c.p*100))}٪ (${L[c.level]}). ${c.level==="red"?"أولوية عاجلة، تحتاج إلى مراجعة طبيب العظام.":c.level==="yellow"?"تحتاج إلى نظرة الطبيب لأن النموذج غير متأكد.":"مراجعة عادية."}`
+    demo:(c,L)=>`صورة أشعة${c.region?" "+L.regions[c.region]:""}${c.age?`، العمر ${c.age}`:""}${c.sex?`، ${L.sexes[c.sex]}`:""}. نسبة اشتباه الكسر ${Math.min(99,Math.round(c.p*100))}٪ (${L[c.level]}). ${c.level==="red"?"أولوية عاجلة، تحتاج إلى مراجعة طبيب العظام.":c.level==="yellow"?"تحتاج إلى نظرة الطبيب لأن النموذج غير متأكد.":"مراجعة عادية."}`
   },
   en: {
-    title:"Smart Fracture Triage", subtitle:"Hand & wrist X-rays sorted by fracture suspicion",
-    heroTitle:"The most urgent X-rays get read first", heroSub:"Upload hand or wrist X-rays. The model ranks them by fracture suspicion and marks where the fracture is. The doctor makes the call.",
+    title:"Smart Fracture Triage", subtitle:"X-rays sorted by fracture suspicion",
+    heroTitle:"The most urgent X-rays get read first", heroSub:"Upload X-ray images. The model ranks them by fracture suspicion and marks where the fracture is. The doctor makes the call.",
     heroCta:"Upload an X-ray", heroAsk:"Ask the assistant", themeDark:"Dark mode", themeLight:"Light mode",
     step1:"Upload the X-ray", step2:"AI sorts & locates", step3:"Doctor reviews & decides", mAuc:"AUC on test data", mRec:"of fractures caught", mImg:"X-rays in the dataset",
     chatTitle:"AI Assistant", chatSub:"Explains results and answers your questions", chatPh:"Type your question…",
@@ -482,7 +482,7 @@ const T = {
     sexes:{"":"—",male:"Male",female:"Female"},
     regions:{"":"—",wrist_l:"Left wrist",wrist_r:"Right wrist",hand_l:"Left hand",hand_r:"Right hand"},
     noNames:"Do not enter names or ID numbers.", privacy:"Images are analysed in your browser and never leave the device. Only the result and basic details are sent to the webhook, with the case number and without the patient's or file's name.",
-    pending:"Awaiting review", red:"Strong fracture suspicion", yellow:"Uncertain, needs review", green:"Likely normal", reviewedN:"Reviewed", agree:"Doctor–model agreement", agreeOf:(a,n)=>`${a} of ${n}`, agreeNone:"No decisions yet", uploadErr:"Couldn't analyse the image",
+    pending:"Awaiting review", red:"Strong fracture suspicion", yellow:"Uncertain, needs review", green:"Likely normal", reviewedN:"Reviewed", agree:"Doctor–model agreement", agreeOf:(a,n)=>`${a} of ${n}`, agreeNone:"No decisions yet", uploadErr:"Couldn't analyse the image", cpuSlow:"This device's graphics card can't run the model, so the processor is used instead. Each image may take a minute or more and the page may pause meanwhile.",
     queue:n=>`Doctor's worklist: ${n} cases awaiting review`,
     caseN:n=>`Case ${n}`, suspicion:"Suspicion", arrived:"arrived",
     review:"Mark reviewed", open:"Open case", reviewedAt:(t,m)=>`Reviewed ${t} · waited ${m}`,
@@ -507,7 +507,7 @@ const T = {
     disclaimer:"Educational model, not for clinical use. The final decision is always the doctor's.",
     minutes:m=>m<1?"under a minute":m===1?"1 minute":`${m} minutes`,
     resultWord:{fracture:"Fracture",normal:"Normal"}, notImage:"This file is not an image", resend:"Resend",
-    demo:(c,L)=>`${c.region?L.regions[c.region]:"Hand/wrist"} X-ray${c.age?`, age ${c.age}`:""}${c.sex?`, ${L.sexes[c.sex].toLowerCase()}`:""}. Fracture suspicion ${Math.min(99,Math.round(c.p*100))}% (${L[c.level].toLowerCase()}). ${c.level==="red"?"Urgent priority; needs orthopaedic review.":c.level==="yellow"?"Needs a doctor's look because the model is unsure.":"Routine review."}`
+    demo:(c,L)=>`${c.region?L.regions[c.region]+" X-ray":"X-ray"}${c.age?`, age ${c.age}`:""}${c.sex?`, ${L.sexes[c.sex].toLowerCase()}`:""}. Fracture suspicion ${Math.min(99,Math.round(c.p*100))}% (${L[c.level].toLowerCase()}). ${c.level==="red"?"Urgent priority; needs orthopaedic review.":c.level==="yellow"?"Needs a doctor's look because the model is unsure.":"Routine review."}`
   }
 };
 
@@ -552,7 +552,7 @@ async function loadModel() {
     denseW = model.weights[DENSE][0].reshape([1024]);          // أوزان الطبقة الأخيرة لحساب Grad-CAM
     const warm = () => tf.tidy(() => model.execute(tf.zeros([2, 384, 384, 3]), [FEAT, "Identity"])[1].dataSync()[0]);
     try { if (!Number.isFinite(warm())) throw new Error("NaN"); }       // تسخين أول مرة بنفس حجم التوقع الحقيقي
-    catch (e) { console.warn("WebGL warm-up failed → CPU", e); await useCpu(); warm(); }
+    catch (e) { console.warn("WebGL warm-up failed → CPU", e); await useCpu(); }   // على المعالج مش بنسخّن علشان الصفحة ماتهنجش وقت الفتح
     setPill("ok", L().ready); $("#modelPill").title = "backend: " + tf.getBackend();
     $("#mAuc").textContent = CFG.test_metrics.AUC.toFixed(3);
     $("#mRec").textContent = (CFG.test_metrics.Recall * 100).toFixed(1) + "%";
@@ -599,7 +599,8 @@ function prepare(img, N = 384, pad = 0) {
 function predict(canvas) {
   return tf.tidy(() => {
     const x = tf.browser.fromPixels(canvas).toFloat().expandDims(0);     // [1,384,384,3] أرقام 0..255
-    const both = tf.concat([x, tf.reverse(x, 2)], 0);                    // الأصلية + المقلوبة
+    // على كارت الشاشة: الأصلية + المقلوبة (TTA). على المعالج: الأصلية بس علشان التحليل ياخد نص الوقت
+    const both = tf.getBackend() === "cpu" ? x : tf.concat([x, tf.reverse(x, 2)], 0);
     const [feat, prob] = model.execute(both, [FEAT, "Identity"]);
     const p = prob.mean().dataSync()[0];                                 // متوسط الاحتمالين
     let cam = tf.relu(feat.slice([0,0,0,0],[1,-1,-1,-1]).squeeze().mul(denseW).sum(-1)); // 12×12
@@ -620,7 +621,15 @@ async function loadYolo() {
   setPill("", L().yLoading, "#yoloPill", "#yoloText");
   try {
     // ملف YOLO متقسم 4 أجزاء (علشان GitHub مابيقبلش ملف أكبر من 25MB من المتصفح) ← بنجمعهم تاني
-    const parts = await Promise.all([1, 2, 3, 4].map(i => `yolo/best.onnx.part${i}`).map(async u => new Uint8Array(await (await fetch(u)).arrayBuffer())));
+    // اسم الفولدر ممكن يكون yolo أو Yolo (جيت هاب بيفرّق بين الحروف الكبيرة والصغيرة) ← بنجرب الاتنين
+    const getPart = async i => {
+      for (const dir of ["yolo", "Yolo", "YOLO"]) {
+        const r = await fetch(`${dir}/best.onnx.part${i}`);
+        if (r.ok) return new Uint8Array(await r.arrayBuffer());
+      }
+      throw new Error(`YOLO part ${i} not found`);
+    };
+    const parts = await Promise.all([1, 2, 3, 4].map(getPart));
     const bytes = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let off = 0;
     for (const p of parts) { bytes.set(p, off); off += p.length; }
     yolo = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
@@ -672,6 +681,7 @@ async function useCpu() {
   model = await tf.loadGraphModel("model/model.json");
   denseW = model.weights[DENSE][0].reshape([1024]);
   $("#modelPill").title = "backend: cpu";
+  toast(`🐢 ${L().cpuSlow}`, 9000);
 }
 const isImage = f => f.type.startsWith("image/") || /\.(png|jpe?g|bmp|webp|gif)$/i.test(f.name);
 async function handleFiles(files) {
@@ -943,7 +953,7 @@ function ask(text, yes, no) {
     $("#askNo").onclick = () => { $("#ask").hidden = true; res(false); };
   });
 }
-let tt; function toast(m) { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3200); }
+let tt; function toast(m, ms = 3200) { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, ms); }
 addEventListener("keydown", e => { if (e.key === "Escape") { $("#settings").hidden = true; if (!$("#ask").hidden) $("#askNo").click(); } });
 
 // تطبيق اللغة: الاتجاه (يمين/شمال) + كل النصوص
