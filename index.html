@@ -548,6 +548,7 @@ async function loadModel() {
   setPill("", L().loading);
   try {
     CFG = await (await fetch("config.json")).json();          // الحدود: threshold و red و yellow
+    renderChat();                                               // رابط المساعد بقى معروف ← نشيل شريط "وضع تجريبي"
     model = await tf.loadGraphModel("model/model.json");       // النموذج نفسه (TensorFlow.js)
     denseW = model.weights[DENSE][0].reshape([1024]);          // أوزان الطبقة الأخيرة لحساب Grad-CAM
     const warm = () => tf.tidy(() => model.execute(tf.zeros([2, 384, 384, 3]), [FEAT, "Identity"])[1].dataSync()[0]);
@@ -1047,7 +1048,7 @@ async function ask2(q) {
     reply = demoAnswer(q);
   } else {
     try {
-      const r = await fetch(chatEndpoint(), { method: "POST", headers: { "Content-Type": "application/json" },
+      const r = await fetch(chatEndpoint(), { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(40000),   // لو مفيش رد خلال 40 ثانية نوقف
         body: JSON.stringify({ lang: S.lang, messages: chat.msgs.slice(-12), context: chatContext() }) });
       const j = await r.json();
       reply = r.ok && j.reply ? j.reply : L().chatErr;
