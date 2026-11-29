@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فرز الكسور الذكي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap" rel="stylesheet">
+<style>
+/* فكرة التصميم: "غرفة قراءة الأشعة"
+   - الأشعة دايماً على "فيلم" كحلي منوّر (Lightbox)، وده العنصر المميز الوحيد في الصفحة
+   - باقي الواجهة هادية: أبيض/كحلي، وألوان الفرز التلاتة للمعنى بس
+   - حركة واحدة مرتبة: المسح على الأشعة في البانر + ظهور الحالات أول مرة
+   الخط: Readex Pro (عربي وإنجليزي) */
+
+/* ===== الألوان (فاتح/غامق بزرار، مش حسب الجهاز) ===== */
+:root{color-scheme:light;
+  --bg:#edf2f7; --surface:#ffffff; --sunk:#f3f6fa; --line:#d8e1eb; --ink:#0e1a2b; --mute:#5a6b80;
+  --accent:#1679a3; --glow:#6fd0f2; --film:#0b1626; --film2:#13243b;
+  --red:#e5484d; --amb:#e8990f; --grn:#2ba36b; --ind:#5b6cf0;
+  --shadow:0 1px 2px rgb(14 26 43/.05),0 6px 20px -8px rgb(14 26 43/.14);
+  --r-lg:20px; --r:14px; --r-sm:10px}
+:root[data-theme=dark]{color-scheme:dark;
+  --bg:#08111e; --surface:#0f1b2c; --sunk:#142337; --line:#22344c; --ink:#e4ecf5; --mute:#8ea0b6;
+  --accent:#5cc3ea; --film:#050b14; --film2:#0d1a2c; --shadow:none}
+.red-c{--c:var(--red)}.amb-c{--c:var(--amb)}.grn-c{--c:var(--grn)}
+*{box-sizing:border-box;min-width:0}
+html.theming,html.theming *{transition:background-color .45s ease,color .45s ease,border-color .45s ease,fill .45s ease!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Readex Pro","IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+[hidden]{display:none!important}
+a{color:var(--accent)}
+
+/* ===== الشريط العلوي ===== */
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px max(4vw,16px);
+  background:color-mix(in srgb,var(--surface) 86%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;margin-inline-end:auto;text-decoration:none;color:inherit}
+.logo{width:44px;height:44px;border-radius:12px;background:var(--film);display:grid;place-items:center;flex:none;box-shadow:inset 0 0 0 1px rgb(111 208 242/.25),0 0 18px -4px rgb(111 208 242/.45)}
+.brand h1{font-size:19px;line-height:1.2;margin:0;font-weight:600;letter-spacing:-.01em}
+.brand small{display:block;color:var(--mute);font-size:12.5px;line-height:1.3}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:99px;font-size:12.5px;color:var(--mute);background:var(--sunk)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--amb);flex:none}
+.pill.ok .dot{background:var(--grn)}.pill.err .dot{background:var(--red)}
+.pill:not(.ok):not(.err) .dot{animation:blink 1.1s ease-in-out infinite}
+@keyframes blink{50%{opacity:.3}}
+.btn{text-decoration:none;min-height:44px;padding:0 18px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--surface);font-weight:500;
+  display:inline-flex;align-items:center;gap:8px;justify-content:center;transition:background .15s,transform .15s,box-shadow .15s}
+.btn:hover{background:var(--sunk)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--accent);color:#fff;border-color:transparent}
+:root[data-theme=dark] .btn.primary{color:#05111d}
+.btn.primary:hover{background:color-mix(in srgb,var(--accent) 86%,#000);box-shadow:0 8px 18px -10px var(--accent)}
+.btn.small{min-height:36px;padding:0 12px;font-size:14px}
+.btn.ghost{border-color:transparent;background:transparent}.btn.ghost:hover{background:var(--sunk)}
+.iconbtn{width:40px;height:40px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--ink);transition:background .15s}
+.iconbtn:hover{background:var(--sunk)}
+.iconbtn svg{width:20px;height:20px}
+#themeBtn .sun,#themeBtn .moon{animation:spin-in .45s cubic-bezier(.2,.8,.3,1.3)}
+:root:not([data-theme=dark]) #themeBtn .sun{display:none}
+:root[data-theme=dark] #themeBtn .moon{display:none}
+@keyframes spin-in{from{transform:rotate(-90deg) scale(.4);opacity:0}}
+
+/* ===== التخطيط ===== */
+main{max-width:1260px;margin:0 auto;padding:26px max(4vw,16px) 40px}
+.panel{background:var(--surface);border-radius:var(--r-lg);padding:20px;box-shadow:var(--shadow);border:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+h2{font-size:17px;margin:0 0 12px;font-weight:600}
+label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
+input,select,textarea{width:100%;min-height:44px;font-size:16px;padding:8px 12px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--sunk);transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+textarea{min-height:96px;resize:vertical}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fields .wide{grid-column:1/-1}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+
+/* ===== البانر: نص + لوح أشعة متحرك ===== */
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(20px,4vw,56px);align-items:center;margin:6px 0 34px}
+.hero h2{font-size:clamp(30px,4.2vw,50px);line-height:1.18;font-weight:600;margin:0 0 14px;letter-spacing:-.02em;text-wrap:balance}
+.hero p{font-size:clamp(16px,1.4vw,18px);color:var(--mute);margin:0 0 24px;max-width:46ch}
+.hero-cta{display:flex;gap:10px;flex-wrap:wrap}
+.facts{display:flex;gap:clamp(18px,3vw,40px);margin:30px 0 0;padding:18px 0 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.facts div{display:flex;flex-direction:column-reverse}
+.facts dd{margin:0;font-size:26px;font-weight:600;line-height:1.15}
+.facts dt{font-size:13px;color:var(--mute)}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.lightbox{max-width:420px;justify-self:center;width:100%}}
+
+.lightbox{position:relative;margin:0;aspect-ratio:300/360;border-radius:24px;overflow:hidden;
+  background:radial-gradient(120% 80% at 50% 30%,var(--film2),var(--film) 70%);
+  box-shadow:0 30px 60px -30px rgb(5 11 20/.7),inset 0 0 0 1px rgb(111 208 242/.18)}
+.lightbox::before{content:"";position:absolute;inset:0;background:
+  linear-gradient(rgb(111 208 242/.05) 1px,transparent 1px) 0 0/100% 24px,
+  linear-gradient(90deg,rgb(111 208 242/.05) 1px,transparent 1px) 0 0/24px 100%;pointer-events:none}
+.lightbox svg{position:absolute;inset:0;width:100%;height:100%}
+.lb-mark{position:absolute;top:14px;inset-inline-start:16px;font:500 12px/1 "Readex Pro",sans-serif;color:rgb(111 208 242/.75);letter-spacing:.04em;direction:ltr}
+.scanline{position:absolute;inset-inline:0;top:0;height:22%;pointer-events:none;
+  background:linear-gradient(to bottom,transparent,rgb(111 208 242/.10) 70%,rgb(111 208 242/.55) 98%,transparent);
+  animation:scan 7s cubic-bezier(.45,.05,.55,.95) infinite}
+@keyframes scan{0%{transform:translateY(-100%);opacity:1}34%{transform:translateY(460%);opacity:1}38%,100%{transform:translateY(460%);opacity:0}}
+.lb-box{fill:none;stroke:#ff5a5f;stroke-width:2.4;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 7s ease infinite}
+@keyframes draw{0%,34%{stroke-dashoffset:1;opacity:1}43%,90%{stroke-dashoffset:0;opacity:1}97%,100%{stroke-dashoffset:0;opacity:0}}
+.lb-conf{animation:pop-in 7s ease infinite}
+@keyframes pop-in{0%,41%{opacity:0;transform:translateY(4px)}46%,90%{opacity:1;transform:none}97%,100%{opacity:0}}
+.lb-status{position:absolute;inset-inline:14px;bottom:14px;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;
+  background:rgb(5 11 20/.72);backdrop-filter:blur(6px);min-height:46px;border:1px solid rgb(111 208 242/.18);color:#e4ecf5;font-size:14px}
+.lb-status .st{display:flex;align-items:center;gap:8px;position:absolute;inset-inline-start:14px;transition:none}
+.lb-status .st1{animation:st1 7s ease infinite}.lb-status .st2{animation:st2 7s ease infinite;color:#ff8f92;font-weight:600}
+.lb-status .pct{margin-inline-start:auto;font-size:20px;font-weight:600;color:#ff8f92;animation:st2 7s ease infinite}
+.lb-status .spacer{visibility:hidden}
+@keyframes st1{0%,40%{opacity:1}44%,96%{opacity:0}100%{opacity:1}}
+@keyframes st2{0%,42%{opacity:0}47%,92%{opacity:1}97%,100%{opacity:0}}
+.lb-status i{width:8px;height:8px;border-radius:50%;background:var(--glow);flex:none}
+.lb-status .st2 i{background:#ff5a5f;box-shadow:0 0 0 4px rgb(255 90 95/.2)}
+@media(prefers-reduced-motion:reduce){
+  .scanline{display:none}.lb-box{animation:none;stroke-dashoffset:0}.lb-conf{animation:none}
+  .lb-status .st1{display:none}.lb-status .st2,.lb-status .pct{animation:none;opacity:1}}
+
+/* ===== القائمة: عمود جانبي (رفع + مساعد) + قائمة الطبيب ===== */
+.grid{display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr);gap:24px;align-items:start}
+.side{align-self:stretch;display:flex;flex-direction:column;gap:18px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.uptitle{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.uptitle h2{margin:0}
+
+/* منطقة الرفع = لوح أشعة فاضي */
+.drop{position:relative;overflow:hidden;display:grid;place-items:center;text-align:center;gap:4px;padding:30px 16px 26px;border-radius:var(--r);cursor:pointer;color:#dbe8f5;
+  background:radial-gradient(110% 90% at 50% 20%,var(--film2),var(--film) 75%);border:1.5px dashed rgb(111 208 242/.38);transition:border-color .2s,box-shadow .2s}
+.drop::before{content:"";position:absolute;inset:0;background:linear-gradient(rgb(111 208 242/.05) 1px,transparent 1px) 0 0/100% 20px;pointer-events:none}
+.drop.busy{pointer-events:none;border-style:solid;border-color:var(--glow);animation:glowp 1.1s ease-in-out infinite alternate}
+@keyframes glowp{to{box-shadow:0 0 0 6px rgb(111 208 242/.18),inset 0 0 50px -10px rgb(111 208 242/.45)}}
+.drop:hover,.drop.over{border-color:var(--glow);box-shadow:0 0 0 4px rgb(111 208 242/.14),inset 0 0 40px -10px rgb(111 208 242/.35)}
+.drop svg{color:var(--glow);margin-bottom:6px;transition:transform .25s}
+.drop:hover svg{transform:translateY(-3px)}
+.drop b{font-size:16px;font-weight:500}.drop span{color:#8ea0b6;font-size:13.5px}
+details{margin-top:14px}summary{cursor:pointer;font-weight:500;min-height:32px;color:var(--accent)}
+.privacy{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--mute);margin:14px 0 0;line-height:1.55}
+.privacy svg{flex:none;color:var(--grn);margin-top:2px}
+
+/* شريط الفرز (بدل 4 كروت عدادات) */
+.listhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.listhead h2{margin:0;margin-inline-end:auto;font-size:19px}
+.triage{margin-bottom:18px}
+.tbar{display:flex;gap:3px;height:12px;border-radius:99px;overflow:hidden;background:var(--sunk)}
+.tbar span{flex-grow:var(--n);flex-basis:0;background:var(--c);transition:flex-grow .6s cubic-bezier(.2,.8,.2,1)}
+.tleg{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:10px;font-size:14px;color:var(--mute)}
+.tleg span{display:inline-flex;align-items:center;gap:7px}
+.tleg b{color:var(--ink);font-weight:600;font-size:16px}
+.tleg i{width:9px;height:9px;border-radius:3px;background:var(--c)}
+.tleg .agree{margin-inline-start:auto;padding:3px 12px;border-radius:99px;background:var(--sunk);color:var(--ink)}
+.tleg .agree small{color:var(--mute);font-size:12px}
+
+/* كارت الحالة */
+.case{--c:var(--line);display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px;margin-bottom:12px;
+  background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);position:relative}
+.case::before{content:"";position:absolute;inset-block:14px;inset-inline-start:0;width:4px;border-radius:0 4px 4px 0;background:var(--c)}
+[dir=rtl] .case::before{border-radius:4px 0 0 4px}
+.case.new{animation:rise .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 70ms)}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+.case.red{--c:var(--red)}.case.yellow{--c:var(--amb)}.case.green{--c:var(--grn)}.case.done{opacity:.72}
+.film{position:relative;width:84px;height:84px;border-radius:12px;overflow:hidden;background:var(--film);box-shadow:inset 0 0 0 1px rgb(111 208 242/.15)}
+.thumb{width:100%;height:100%;object-fit:contain;display:block}
+.film .scan{position:absolute;inset-inline:0;top:0;height:40%;background:linear-gradient(to bottom,transparent,rgb(111 208 242/.6));animation:fscan 1.2s ease-in-out infinite alternate}
+@keyframes fscan{from{transform:translateY(-100%)}to{transform:translateY(160%)}}
+.case h3{margin:0;font-size:16px;font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tag{font-size:12.5px;font-weight:500;padding:2px 10px;border-radius:99px;background:color-mix(in srgb,var(--c) 14%,transparent);color:color-mix(in srgb,var(--c) 85%,var(--ink))}
+.meta{font-size:13.5px;color:var(--mute)}
+.late{color:var(--red);font-weight:600}
+.sum{font-size:13.5px;margin-top:8px;padding:8px 12px;border-radius:var(--r-sm);background:var(--sunk);color:var(--ink)}
+.sum.wait{color:var(--mute)}
+.case .end{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:128px}
+.case .big{font-size:30px;font-weight:600;line-height:1;color:var(--c);text-align:center;margin-bottom:6px}
+.case.done .big{color:var(--mute)}
+@media(max-width:640px){.case{grid-template-columns:64px minmax(0,1fr)}.film{width:64px;height:64px}
+  .case .end{grid-column:1/-1;flex-direction:row;align-items:center}.case .big{margin:0 auto 0 0;font-size:24px}[dir=rtl] .case .big{margin:0 0 0 auto}}
+.empty{text-align:center;padding:44px 16px;color:var(--mute);border:1.5px dashed var(--line);border-radius:var(--r-lg)}
+.empty svg{color:var(--accent);opacity:.8;margin-bottom:8px}
+
+/* ===== صفحة الحالة ===== */
+.back{margin-bottom:12px}
+.casehead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.casehead h2{font-size:26px;margin:0;margin-inline-end:auto}
+.casegrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.casegrid{grid-template-columns:minmax(0,1fr)}}
+.viewer{background:radial-gradient(120% 80% at 50% 20%,var(--film2),var(--film) 70%);border-radius:var(--r-lg);padding:14px;color:#e4ecf5;
+  box-shadow:0 30px 60px -30px rgb(5 11 20/.7),inset 0 0 0 1px rgb(111 208 242/.15);position:sticky;top:80px}
+@media(max-width:900px){.viewer{position:static}}
+.stage{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#000}
+.stage img,.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.stage canvas{mix-blend-mode:screen;transition:opacity .2s;animation:fade .8s ease both .2s}
+@keyframes fade{from{opacity:0}}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.stage svg rect{fill:none;stroke:#ff4d52;stroke-width:3;vector-effect:non-scaling-stroke;transform-box:fill-box;transform-origin:center;animation:lock .55s cubic-bezier(.2,.8,.2,1.2) both .4s}
+@keyframes lock{from{opacity:0;transform:scale(1.6)}}
+.stage svg text{fill:#fff;font:600 13px "Readex Pro",sans-serif;paint-order:stroke;stroke:#ff4d52;stroke-width:4px;animation:fade .3s ease both 1s}
+@media(prefers-reduced-motion:reduce){.stage svg rect,.stage svg text,.stage canvas,.case.new,.film .scan{animation:none}}
+.toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.toggle input{width:20px;height:20px;min-height:0;accent-color:#ff4d52}
+.yolo{font-size:13.5px;margin-top:3px}
+.vbar{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap;font-size:14px}
+.vbar input[type=range]{flex:1;min-height:auto;padding:0;accent-color:var(--glow);border:0;background:none;box-shadow:none}
+.legend{display:flex;align-items:center;gap:8px;font-size:13px;color:#8ea0b6;margin-top:6px}
+.legend i{flex:1;height:7px;border-radius:4px;background:linear-gradient(90deg,#00f,#0ff,#0f0,#ff0,#f00)}
+[dir=rtl] .legend i{background:linear-gradient(-90deg,#00f,#0ff,#0f0,#ff0,#f00)}
+.viewer .note{color:#8ea0b6}
+.result{position:relative;overflow:hidden}
+.result .prob{font-size:56px;font-weight:600;line-height:1;color:var(--c);letter-spacing:-.02em}
+.bar{height:10px;border-radius:5px;background:var(--sunk);overflow:hidden;margin:14px 0 8px}
+.bar i{display:block;height:100%;border-radius:5px;background:var(--c);transform-origin:right;animation:grow .9s cubic-bezier(.2,.8,.2,1) both .2s}
+[dir=ltr] .bar i{transform-origin:left}
+@keyframes grow{from{transform:scaleX(0)}}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;font-size:15px}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+.stack>*+*{margin-top:16px}
+.decisions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+@media(max-width:520px){.decisions{grid-template-columns:1fr}}
+.decisions .btn.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.warn{border-radius:12px;padding:12px 14px;background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--ink);border-inline-start:4px solid var(--red);font-size:15px}
+
+/* ===== نوافذ + تنبيه + فوتر ===== */
+.modal{position:fixed;inset:0;background:rgb(5 11 20/.55);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px;z-index:60}
+.modal .panel{width:min(560px,100%);animation:rise .25s ease both}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px}
+.toast{position:fixed;bottom:22px;inset-inline-start:50%;translate:-50% 0;background:var(--ink);color:var(--surface);padding:10px 18px;border-radius:12px;z-index:70;font-size:15px;animation:rise .25s ease both}
+[dir=rtl] .toast{translate:50% 0}
+footer{max-width:1260px;margin:0 auto;padding:18px max(4vw,16px) 96px;color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+
+/* ===== المساعد الذكي ===== */
+.fab{position:fixed;bottom:22px;inset-inline-end:22px;z-index:40;width:60px;height:60px;border-radius:18px;border:0;background:var(--film);color:var(--glow);
+  display:grid;place-items:center;box-shadow:0 14px 30px -10px rgb(5 11 20/.6),inset 0 0 0 1px rgb(111 208 242/.3);transition:transform .2s}
+.fab:hover{transform:translateY(-2px)}
+.chat{display:flex;flex-direction:column;background:var(--surface);overflow:hidden;border:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.chat:not(.docked){position:fixed;bottom:94px;inset-inline-end:22px;z-index:41;width:min(390px,calc(100vw - 28px));height:min(580px,calc(100vh - 130px));
+  border-radius:22px;box-shadow:0 30px 70px -20px rgb(5 11 20/.5);animation:rise .22s ease both}
+@media(max-width:520px){.chat:not(.docked){inset-inline:10px;bottom:90px;width:auto;height:calc(100vh - 120px)}}
+.chat.docked{position:sticky;top:84px;border-radius:var(--r-lg);box-shadow:var(--shadow);height:min(560px,calc(100vh - 110px));min-height:420px}
+.chathead{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.chathead .av{width:38px;height:38px;border-radius:12px;background:var(--film);color:var(--glow);display:grid;place-items:center;flex:none;box-shadow:inset 0 0 0 1px rgb(111 208 242/.25)}
+.chathead b{display:block;font-size:15.5px;line-height:1.25;font-weight:600}.chathead small{font-size:12.5px;color:var(--mute)}
+.chathead .x{margin-inline-start:auto;width:34px;height:34px;border:0;border-radius:10px;background:var(--sunk);font-size:18px}
+.chat.docked .x{display:none}
+.demo-note{font-size:12px;padding:6px 14px;background:color-mix(in srgb,var(--amb) 14%,transparent);text-align:center}
+.msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:9px 13px;border-radius:16px;font-size:14.5px;line-height:1.65;overflow-wrap:anywhere;animation:rise .25s ease both}
+.msg.bot{align-self:flex-start;background:var(--sunk);border-end-start-radius:5px}
+.msg.user{align-self:flex-end;background:var(--accent);color:#fff;border-end-end-radius:5px}
+:root[data-theme=dark] .msg.user{color:#05111d}
+.msg.typing{display:inline-flex;gap:4px;align-items:center}
+.msg.typing i{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:bounce 1s infinite}
+.msg.typing i:nth-child(2){animation-delay:.15s}.msg.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bounce{50%{transform:translateY(-4px);opacity:.4}}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 10px}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:5px 12px;font-size:13px;transition:border-color .15s,background .15s}
+.chip:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+.chatin{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+.chatin input{min-height:44px;border-radius:12px}
+.chatin button{width:46px;flex:none;border:0;border-radius:12px;background:var(--accent);color:#fff;display:grid;place-items:center}
+:root[data-theme=dark] .chatin button{color:#05111d}
+.chatin button:disabled{opacity:.5}
+.chatfoot{font-size:11.5px;color:var(--mute);text-align:center;padding:0 12px 10px}
+</style>
+</head>
+<body>
+
+<!-- ===================== الشريط العلوي ===================== -->
+<header>
+  <a class="brand" href="#" aria-label="home">
+    <span class="logo"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#8fe0ff" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M13.6 29l.6-6.2M18.6 29l-.4-6.2"/><circle cx="16.2" cy="20.6" r="2.4" stroke-width="1.8"/>
+        <path d="M12.6 19.4 8.6 14.6l-1.4-3.4M14 18.2l-.6-6.6-.2-4.2M16.2 18l.1-7.4V5.4M18.4 18.2l1-6.6.6-3.6M20.2 19.2l2.2-5.2 1.1-2.8"/></svg></span>
+    <div><h1 data-t="title"></h1><small data-t="subtitle"></small></div>
+  </a>
+  <!-- حالة النموذج: بيحمّل / جاهز / فيه مشكلة -->
+  <span id="modelPill" class="pill"><span class="dot"></span><span id="modelText"></span></span>
+  <span id="yoloPill" class="pill"><span class="dot"></span><span id="yoloText"></span></span>
+  <button id="themeBtn" class="iconbtn" type="button">
+    <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7z"/></svg>
+    <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+  </button>
+  <button id="langBtn" class="btn small" aria-label="Language"></button>
+  <button id="settingsBtn" class="iconbtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+
+<main>
+  <!-- ===================== الصفحة الرئيسية: الرفع + قائمة الطبيب ===================== -->
+  <section id="listView">
+    <!-- البانر: الفكرة في جملة + لوح أشعة بيتعمله "مسح" قدامك -->
+    <div class="hero">
+      <div>
+        <h2 data-t="heroTitle"></h2>
+        <p data-t="heroSub"></p>
+        <div class="hero-cta">
+          <button class="btn primary" id="heroUpload" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span data-t="heroCta"></span></button>
+          <button class="btn" id="heroAsk" type="button" data-t="heroAsk"></button>
+        </div>
+        <dl class="facts">
+          <div><dt data-t="mAuc"></dt><dd class="num" id="mAuc">0.969</dd></div>
+          <div><dt data-t="mRec"></dt><dd class="num" id="mRec">92.8%</dd></div>
+          <div><dt data-t="mImg"></dt><dd class="num" id="mImg">20,327</dd></div>
+        </dl>
+      </div>
+      <figure class="lightbox" aria-hidden="true">
+        <span class="lb-mark">R · WRIST PA</span>
+        <svg viewBox="0 0 300 360" preserveAspectRatio="xMidYMid meet" role="img">
+        <defs><filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>
+          <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <linearGradient id="bone" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="0" y2="390"><stop offset="0" stop-color="#e9f6fd"/><stop offset="1" stop-color="#a9cde0"/></linearGradient></defs>
+        <g stroke="#6fd0f2" fill="#6fd0f2" stroke-linecap="round" opacity=".13" filter="url(#soft)"><line x1="118" y1="385" x2="128" y2="262" stroke-width="52"/><line x1="172" y1="385" x2="166" y2="266" stroke-width="45"/><line x1="112" y1="224" x2="80" y2="176" stroke-width="39"/><line x1="77" y1="169" x2="60" y2="136" stroke-width="37"/><line x1="58" y1="130" x2="50" y2="108" stroke-width="35"/><line x1="132" y1="216" x2="124" y2="141" stroke-width="38"/><line x1="123" y1="134" x2="118" y2="96" stroke-width="36"/><line x1="117" y1="90" x2="115" y2="68" stroke-width="34.5"/><line x1="115" y1="62" x2="114" y2="46" stroke-width="33.5"/><line x1="149" y1="214" x2="149" y2="135" stroke-width="38.5"/><line x1="149" y1="128" x2="150" y2="86" stroke-width="36.5"/><line x1="150" y1="80" x2="151" y2="56" stroke-width="35"/><line x1="151" y1="50" x2="151" y2="33" stroke-width="33.5"/><line x1="165" y1="216" x2="174" y2="141" stroke-width="38"/><line x1="175" y1="134" x2="182" y2="99" stroke-width="36"/><line x1="183" y1="93" x2="187" y2="73" stroke-width="34.5"/><line x1="188" y1="67" x2="190" y2="53" stroke-width="33.5"/><line x1="179" y1="222" x2="197" y2="157" stroke-width="37"/><line x1="199" y1="150" x2="211" y2="122" stroke-width="35"/><line x1="213" y1="116" x2="219" y2="100" stroke-width="34"/><line x1="221" y1="94" x2="224" y2="82" stroke-width="33"/><ellipse cx="118" cy="236" rx="27" ry="25"/><ellipse cx="134" cy="238" rx="26" ry="25"/><ellipse cx="151" cy="236" rx="26" ry="25"/><ellipse cx="168" cy="238" rx="26" ry="25"/><ellipse cx="184" cy="240" rx="25" ry="24"/><ellipse cx="124" cy="252" rx="27" ry="24"/><ellipse cx="145" cy="254" rx="28" ry="24"/><ellipse cx="166" cy="255" rx="27" ry="24"/></g>
+        <g stroke="url(#bone)" fill="url(#bone)" stroke-linecap="round" opacity=".9" filter="url(#glow)"><line x1="118" y1="385" x2="128" y2="262" stroke-width="26"/><line x1="172" y1="385" x2="166" y2="266" stroke-width="19"/><line x1="112" y1="224" x2="80" y2="176" stroke-width="13"/><line x1="77" y1="169" x2="60" y2="136" stroke-width="11"/><line x1="58" y1="130" x2="50" y2="108" stroke-width="9"/><line x1="132" y1="216" x2="124" y2="141" stroke-width="12"/><line x1="123" y1="134" x2="118" y2="96" stroke-width="10"/><line x1="117" y1="90" x2="115" y2="68" stroke-width="8.5"/><line x1="115" y1="62" x2="114" y2="46" stroke-width="7.5"/><line x1="149" y1="214" x2="149" y2="135" stroke-width="12.5"/><line x1="149" y1="128" x2="150" y2="86" stroke-width="10.5"/><line x1="150" y1="80" x2="151" y2="56" stroke-width="9"/><line x1="151" y1="50" x2="151" y2="33" stroke-width="7.5"/><line x1="165" y1="216" x2="174" y2="141" stroke-width="12"/><line x1="175" y1="134" x2="182" y2="99" stroke-width="10"/><line x1="183" y1="93" x2="187" y2="73" stroke-width="8.5"/><line x1="188" y1="67" x2="190" y2="53" stroke-width="7.5"/><line x1="179" y1="222" x2="197" y2="157" stroke-width="11"/><line x1="199" y1="150" x2="211" y2="122" stroke-width="9"/><line x1="213" y1="116" x2="219" y2="100" stroke-width="8"/><line x1="221" y1="94" x2="224" y2="82" stroke-width="7"/><ellipse cx="118" cy="236" rx="11" ry="9"/><ellipse cx="134" cy="238" rx="10" ry="9"/><ellipse cx="151" cy="236" rx="10" ry="9"/><ellipse cx="168" cy="238" rx="10" ry="9"/><ellipse cx="184" cy="240" rx="9" ry="8"/><ellipse cx="124" cy="252" rx="11" ry="8"/><ellipse cx="145" cy="254" rx="12" ry="8"/><ellipse cx="166" cy="255" rx="11" ry="8"/></g>
+        <g stroke="#0d1a2c" stroke-linecap="round" opacity=".32"><line x1="118" y1="385" x2="128" y2="262" stroke-width="10.9"/><line x1="172" y1="385" x2="166" y2="266" stroke-width="8.0"/><line x1="112" y1="224" x2="80" y2="176" stroke-width="5.5"/><line x1="77" y1="169" x2="60" y2="136" stroke-width="4.6"/><line x1="58" y1="130" x2="50" y2="108" stroke-width="3.8"/><line x1="132" y1="216" x2="124" y2="141" stroke-width="5.0"/><line x1="123" y1="134" x2="118" y2="96" stroke-width="4.2"/><line x1="117" y1="90" x2="115" y2="68" stroke-width="3.6"/><line x1="115" y1="62" x2="114" y2="46" stroke-width="3.1"/><line x1="149" y1="214" x2="149" y2="135" stroke-width="5.2"/><line x1="149" y1="128" x2="150" y2="86" stroke-width="4.4"/><line x1="150" y1="80" x2="151" y2="56" stroke-width="3.8"/><line x1="151" y1="50" x2="151" y2="33" stroke-width="3.1"/><line x1="165" y1="216" x2="174" y2="141" stroke-width="5.0"/><line x1="175" y1="134" x2="182" y2="99" stroke-width="4.2"/><line x1="183" y1="93" x2="187" y2="73" stroke-width="3.6"/><line x1="188" y1="67" x2="190" y2="53" stroke-width="3.1"/><line x1="179" y1="222" x2="197" y2="157" stroke-width="4.6"/><line x1="199" y1="150" x2="211" y2="122" stroke-width="3.8"/><line x1="213" y1="116" x2="219" y2="100" stroke-width="3.4"/><line x1="221" y1="94" x2="224" y2="82" stroke-width="2.9"/></g>
+        <path d="M110 300 l5 -4 l4 5 l5 -5 l4 4 l5 -3 l4 2" fill="none" stroke="#0b1626" stroke-width="2.6" stroke-linejoin="round"/>
+        <rect class="lb-box" x="98" y="281" width="50" height="36" rx="4" pathLength="1"/>
+        <g class="lb-conf"><rect x="98" y="264" width="38" height="16" rx="4" fill="#ff5a5f"/><text x="117" y="276" text-anchor="middle" fill="#fff" font-size="11" font-weight="600" font-family="Readex Pro,sans-serif">0.94</text></g>
+      </svg>
+        <div class="scanline"></div>
+        <div class="lb-status"><span class="st st1"><i></i><span data-t="analyzing"></span></span><span class="st st2"><i></i><span data-t="red"></span></span><span class="pct num">94%</span></div>
+      </figure>
+    </div>
+
+    <div class="grid">
+      <!-- العمود الجانبي: الرفع + المساعد الذكي -->
+      <aside class="side">
+        <div class="panel">
+          <div class="uptitle"><h2 data-t="uploadTitle"></h2></div>
+          <label class="drop" id="drop" tabindex="0">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 15V3.5m0 0-4.2 4.2M12 3.5l4.2 4.2M4 14.5v3A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5v-3"/></svg>
+            <b data-t="dropMain"></b><span data-t="dropSub"></span>
+            <input id="file" type="file" accept="image/*" multiple hidden>
+          </label>
+          <details>
+            <summary data-t="intakeTitle"></summary>
+            <div class="fields" style="margin-top:10px">
+              <div><label for="fAge" data-t="age"></label><input id="fAge" type="number" min="0" max="120" inputmode="numeric"></div>
+              <div><label for="fSex" data-t="sex"></label><select id="fSex"></select></div>
+              <div class="wide"><label for="fRegion" data-t="region"></label><select id="fRegion"></select></div>
+              <div class="wide"><label for="fCause" data-t="cause"></label><input id="fCause"></div>
+            </div>
+            <p class="note" data-t="noNames"></p>
+          </details>
+          <p class="privacy"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg><span data-t="privacy"></span></p>
+        </div>
+        <div id="dock"></div>
+      </aside>
+
+      <!-- قائمة الطبيب -->
+      <section>
+        <div class="listhead">
+          <h2 id="queueTitle"></h2>
+          <button class="btn small ghost" id="csvBtn" data-t="exportCsv"></button>
+          <button class="btn small ghost" id="clearBtn" data-t="clearAll"></button>
+        </div>
+        <div class="triage" id="stats"></div>
+        <div id="list"></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ===================== صفحة ملخص الحالة ===================== -->
+  <section id="caseView" hidden></section>
+</main>
+
+<footer><span data-t="disclaimer"></span> · <span id="modelInfo"></span></footer>
+
+<!-- نافذة الإعدادات -->
+<div class="modal" id="settings" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <h2 id="setTitle" data-t="settings"></h2>
+    <label for="hook" data-t="hookLabel"></label>
+    <input id="hook" type="url" dir="ltr" placeholder="https://your-n8n.app/webhook/...">
+    <p class="note" data-t="hookHelp"></p>
+    <label for="chatUrl" data-t="chatUrlLabel" style="margin-top:16px"></label>
+    <input id="chatUrl" type="url" dir="ltr" placeholder="https://fracture-assistant.your-name.workers.dev">
+    <p class="note" data-t="chatUrlHelp"></p>
+    <div class="row">
+      <button class="btn" id="hookTest" data-t="hookTest"></button>
+      <button class="btn" id="setCancel" data-t="cancel"></button>
+      <button class="btn primary" id="setSave" data-t="save"></button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة تأكيد عامة (بدل confirm اللي مش بيشتغل في كل المتصفحات) -->
+<div class="modal" id="ask" hidden>
+  <div class="panel" role="alertdialog" aria-modal="true">
+    <p id="askText" style="margin:0;font-size:17px"></p>
+    <div class="row"><button class="btn" id="askNo"></button><button class="btn primary" id="askYes"></button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<!-- ===================== المساعد الذكي (شات بوت) ===================== -->
+<button class="fab" id="fab" aria-label="AI assistant" aria-expanded="false" hidden>
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg>
+</button>
+<section class="chat" id="chat" hidden aria-labelledby="chatTitle">
+  <div class="chathead">
+    <span class="av" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4z"/><path d="M18.5 15.5l.8 2 2 .7-2 .8-.8 2-.7-2-2-.8 2-.7z"/></svg></span>
+    <div><b id="chatTitle" data-t="chatTitle"></b><small data-t="chatSub"></small></div>
+    <button class="x" id="chatX" aria-label="Close">×</button>
+  </div>
+  <div class="demo-note" id="chatDemo" data-t="chatDemo"></div>
+  <div class="msgs" id="msgs" aria-live="polite"></div>
+  <div class="chips" id="chips"></div>
+  <form class="chatin" id="chatForm">
+    <input id="chatIn" autocomplete="off" maxlength="600">
+    <button id="chatSend" aria-label="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button>
+  </form>
+  <div class="chatfoot" data-t="chatFoot"></div>
+</section>
+
+<!-- مكتبة TensorFlow.js (بتشغّل النموذج جوه المتصفح) -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<!-- مكتبة ONNX Runtime Web (بتشغّل نموذج YOLO جوه المتصفح) -->
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+<script>
+{
+// =====================================================================
+// 1) النصوص بلغتين (عربي / إنجليزي)
+// =====================================================================
+const T = {
+  ar: {
+    title:"فرز الكسور الذكي", subtitle:"ترتيب أشعة اليد والمعصم حسب اشتباه الكسر",
+    heroTitle:"الأشعة الأخطر تُقرأ أولاً", heroSub:"ارفع أشعة اليد أو المعصم، وسيرتّبها النموذج حسب اشتباه الكسر ويحدد مكانه على الصورة، ويبقى القرار للطبيب.",
+    heroCta:"ارفع صورة أشعة", heroAsk:"اسأل المساعد", themeDark:"الوضع الداكن", themeLight:"الوضع الفاتح",
+    step1:"ارفع الصورة", step2:"النموذج يرتّب ويحدد المكان", step3:"الطبيب يراجع ويقرر", mAuc:"AUC على بيانات الاختبار", mRec:"من الكسور اكتُشفت", mImg:"صورة أشعة في البيانات",
+    chatTitle:"المساعد الذكي", chatSub:"يشرح النتائج ويجيب عن أسئلتك", chatPh:"اكتب سؤالك…",
+    chatHello:"أهلاً! 👋 أنا المساعد الذكي لفرز الكسور. أستطيع أن أشرح لك نتيجة أي حالة، ومعنى الألوان والخريطة الحرارية ومربعات YOLO، وطريقة استخدام الصفحة.",
+    chatDemo:"وضع تجريبي: ردود جاهزة إلى أن يُربط Gemini من الإعدادات", chatFoot:"للتوضيح فقط، ولا يغني عن رأي الطبيب. لا تُرسل الصور إلى المساعد.",
+    chatErr:"تعذّر الوصول إلى المساعد الآن، حاول مرة أخرى بعد قليل.",
+    chipsList:["كيف أستخدم الصفحة؟","ما معنى الألوان الثلاثة؟","ما دقة النموذج؟"], chipsCase:["اشرح لي نتيجة هذه الحالة","ما معنى المربع الأحمر؟","ما الخطوة التالية؟"],
+    chatUrlLabel:"رابط المساعد الذكي (Cloudflare Worker)", chatUrlHelp:"إذا تُركت الخانة فارغة يعمل المساعد بردود تجريبية. مفتاح Gemini لا يُكتب هنا، بل يُحفظ داخل الـ Worker.",
+    settings:"الإعدادات", loading:"جارٍ تحميل النموذج…", ready:"النموذج جاهز", failed:"تعذّر تحميل النموذج",
+    uploadTitle:"رفع صور الأشعة", dropMain:"اسحب صور الأشعة هنا أو اضغط للرفع", dropSub:"يمكنك رفع أكثر من صورة في المرة الواحدة",
+    intakeTitle:"بيانات أساسية (اختياري)", age:"العمر", sex:"الجنس", region:"المنطقة", cause:"سبب الإصابة",
+    sexes:{"":"—",male:"ذكر",female:"أنثى"},
+    regions:{"":"—",wrist_l:"المعصم الأيسر",wrist_r:"المعصم الأيمن",hand_l:"اليد اليسرى",hand_r:"اليد اليمنى"},
+    noNames:"لا تكتب أسماء أو أرقام هوية.", privacy:"تُحلَّل الصور داخل المتصفح ولا تخرج من الجهاز. ما يُرسل إلى الـ Webhook هو النتيجة والبيانات الأساسية فقط، مع رقم الحالة، ودون اسم المريض أو اسم الملف.",
+    pending:"بانتظار المراجعة", red:"اشتباه قوي بكسر", yellow:"غير مؤكد، يحتاج إلى مراجعة", green:"سليم غالبًا", reviewedN:"تمت مراجعتها",
+    agree:"اتفاق الطبيب مع النموذج", agreeOf:(a,n)=>`${a} من ${n}`, agreeNone:"لا توجد قرارات بعد",
+    queue:n=>`قائمة الطبيب: ${n} حالات بانتظار المراجعة`,
+    caseN:n=>`حالة ${n}`, suspicion:"نسبة الاشتباه", arrived:"وصلت",
+    review:"تمت المراجعة", open:"فتح الحالة", reviewedAt:(t,m)=>`تمت المراجعة ${t} · الانتظار ${m}`,
+    late:"تجاوزت 10 دقائق دون مراجعة", analyzing:"جارٍ التحليل…", uploadErr:"تعذّر تحليل الصورة",
+    summaryWait:"بانتظار الملخص من n8n…", summaryFail:"لم يصل ملخص من الـ Webhook", demoTag:"ملخص تجريبي من الصفحة (إلى أن يُجهَّز رابط n8n)",
+    empty:"لا توجد حالات بعد. ارفع صورة أشعة للبدء.", exportCsv:"تصدير CSV", clearAll:"مسح الكل",
+    clearAsk:"هل تريد مسح جميع الحالات من هذا الجهاز؟", yes:"نعم", no:"لا", cancel:"إلغاء", save:"حفظ",
+    back:"العودة إلى القائمة", caseSummary:n=>`ملخص الحالة رقم ${n}`, priority:{red:"أولوية عاجلة",yellow:"أولوية متوسطة",green:"أولوية عادية"},
+    basics:"بيانات أساسية", modelResult:"نتيجة النموذج", fracture:"اشتباه كسر", times:"الأوقات",
+    tArrive:"وصول الصورة", tAlert:"إرسال التنبيه (n8n)", tReview:"المراجعة", notYet:"لم تتم بعد", notSent:"لم يُرسل",
+    heat:"الخريطة الحرارية (Grad-CAM)", heatOn:"إظهار", heatHelp:"المنطقة الحمراء هي التي ركّز عليها النموذج، وهي توضيحية وليست تحديدًا دقيقًا لمكان الكسر.",
+    low:"تأثير قليل", high:"تأثير عالٍ",
+    yLoading:"جارٍ تحميل YOLO…", yReady:"YOLO جاهز", yFailed:"تعذّر تحميل YOLO", yBox:"مكان الكسر (YOLO)",
+    yFound:n=>n===1?"📦 حدّد YOLO مكان كسر واحد":n===2?"📦 حدّد YOLO مكانين للكسر":`📦 حدّد YOLO ${nf(n)} أماكن للكسر`, yNone:"📦 لم يجد YOLO مكان كسر واضح", yWait:"📦 يبحث YOLO عن مكان الكسر…",
+    yHelp:"المربع الأحمر هو المكان الذي يرى فيه YOLO الكسر، والرقم يمثل درجة ثقته. هو أداة مساعدة، والقرار للطبيب.",
+    initSummary:"الملخص المبدئي", notes:"ملاحظات الطبيب", decision:"قرار الطبيب",
+    dec:{confirm:"تأكيد كسر",none:"لا يوجد كسر",more:"يحتاج أشعة إضافية"}, decSaved:"تم حفظ القرار وإرساله",
+    secondEye:"يرى النموذج اشتباهًا قويًا في هذه المنطقة، يُرجى التأكد مرة أخرى.", secondEyeAsk:"يرى النموذج اشتباهًا قويًا بكسر. هل أنت متأكد أنه لا يوجد كسر؟",
+    keep:"المراجعة مرة أخرى", sure:"متأكد",
+    hookLabel:"رابط الـ Webhook (n8n)", hookHelp:"إذا تُركت الخانة فارغة تعمل الصفحة بوضع تجريبي وتكتب ملخصًا محليًا بدلًا من n8n.",
+    hookTest:"تجربة الإرسال", hookOk:"وصل الرد من الـ Webhook ✓", hookBad:"تعذّر الوصول إلى الرابط",
+    disclaimer:"نموذج تعليمي، وليس للاستخدام السريري. القرار النهائي دائمًا للطبيب.",
+    minutes:m=>m<1?"أقل من دقيقة":m===1?"دقيقة واحدة":m===2?"دقيقتان":m<=10?`${(+m).toLocaleString("ar-EG")} دقائق`:`${(+m).toLocaleString("ar-EG")} دقيقة`,
+    resultWord:{fracture:"كسر",normal:"سليم"}, notImage:"هذا الملف ليس صورة", resend:"إعادة الإرسال",
+    demo:(c,L)=>`صورة أشعة ${c.region?L.regions[c.region]:"يد/معصم"}${c.age?`، العمر ${c.age}`:""}${c.sex?`، ${L.sexes[c.sex]}`:""}. نسبة اشتباه الكسر ${Math.min(99,Math.round(c.p*100))}٪ (${L[c.level]}). ${c.level==="red"?"أولوية عاجلة، تحتاج إلى مراجعة طبيب العظام.":c.level==="yellow"?"تحتاج إلى نظرة الطبيب لأن النموذج غير متأكد.":"مراجعة عادية."}`
+  },
+  en: {
+    title:"Smart Fracture Triage", subtitle:"Hand & wrist X-rays sorted by fracture suspicion",
+    heroTitle:"The most urgent X-rays get read first", heroSub:"Upload hand or wrist X-rays. The model ranks them by fracture suspicion and marks where the fracture is. The doctor makes the call.",
+    heroCta:"Upload an X-ray", heroAsk:"Ask the assistant", themeDark:"Dark mode", themeLight:"Light mode",
+    step1:"Upload the X-ray", step2:"AI sorts & locates", step3:"Doctor reviews & decides", mAuc:"AUC on test data", mRec:"of fractures caught", mImg:"X-rays in the dataset",
+    chatTitle:"AI Assistant", chatSub:"Explains results and answers your questions", chatPh:"Type your question…",
+    chatHello:"Hi! 👋 I'm the fracture-triage assistant. I can explain any case's result, what the colours, heat map and YOLO boxes mean, and how to use this page.",
+    chatDemo:"Demo mode: canned replies until Gemini is connected in Settings", chatFoot:"For explanation only, not a substitute for a doctor. Images are never sent to the assistant.",
+    chatErr:"Couldn't reach the assistant right now, please try again.",
+    chipsList:["How do I use this page?","What do the 3 colours mean?","How accurate is the model?"], chipsCase:["Explain this case's result","What does the red box mean?","What should I do next?"],
+    chatUrlLabel:"AI assistant URL (Cloudflare Worker)", chatUrlHelp:"If empty, the assistant uses demo replies. The Gemini key is never entered here; it lives inside the Worker.",
+    settings:"Settings", loading:"Loading model…", ready:"Model ready", failed:"Model failed to load",
+    uploadTitle:"Upload X-rays", dropMain:"Drop X-ray images here or click to upload", dropSub:"You can upload several images at once",
+    intakeTitle:"Basic details (optional)", age:"Age", sex:"Sex", region:"Region", cause:"Injury cause",
+    sexes:{"":"—",male:"Male",female:"Female"},
+    regions:{"":"—",wrist_l:"Left wrist",wrist_r:"Right wrist",hand_l:"Left hand",hand_r:"Right hand"},
+    noNames:"Do not enter names or ID numbers.", privacy:"Images are analysed in your browser and never leave the device. Only the result and basic details are sent to the webhook, with the case number and without the patient's or file's name.",
+    pending:"Awaiting review", red:"Strong fracture suspicion", yellow:"Uncertain, needs review", green:"Likely normal", reviewedN:"Reviewed", agree:"Doctor–model agreement", agreeOf:(a,n)=>`${a} of ${n}`, agreeNone:"No decisions yet", uploadErr:"Couldn't analyse the image",
+    queue:n=>`Doctor's worklist: ${n} cases awaiting review`,
+    caseN:n=>`Case ${n}`, suspicion:"Suspicion", arrived:"arrived",
+    review:"Mark reviewed", open:"Open case", reviewedAt:(t,m)=>`Reviewed ${t} · waited ${m}`,
+    late:"Over 10 minutes without review", analyzing:"Analysing…",
+    summaryWait:"Waiting for summary from n8n…", summaryFail:"No summary came back from the webhook", demoTag:"Demo summary from the page (until the n8n link is ready)",
+    empty:"No cases yet. Upload an X-ray to start.", exportCsv:"Export CSV", clearAll:"Clear all",
+    clearAsk:"Delete all cases from this device?", yes:"Yes", no:"No", cancel:"Cancel", save:"Save",
+    back:"Back to worklist", caseSummary:n=>`Case ${n} summary`, priority:{red:"Urgent priority",yellow:"Medium priority",green:"Routine priority"},
+    basics:"Basic details", modelResult:"Model result", fracture:"Fracture suspicion", times:"Times",
+    tArrive:"Image arrived", tAlert:"Alert sent (n8n)", tReview:"Review", notYet:"Not yet", notSent:"Not sent",
+    heat:"Heat map (Grad-CAM)", heatOn:"Show", heatHelp:"Red marks where the model focused — illustrative, not an exact fracture location.",
+    low:"Low influence", high:"High influence",
+    yLoading:"YOLO loading…", yReady:"YOLO ready", yFailed:"YOLO failed to load", yBox:"Fracture location (YOLO)",
+    yFound:n=>`📦 YOLO marked ${n} fracture location${n>1?"s":""}`, yNone:"📦 YOLO found no clear fracture location", yWait:"📦 YOLO is looking for the fracture…",
+    yHelp:"The red box is where YOLO sees the fracture, with its confidence. A support tool; the doctor decides.",
+    initSummary:"Initial summary", notes:"Doctor's notes", decision:"Doctor's decision",
+    dec:{confirm:"Confirm fracture",none:"No fracture",more:"Needs more imaging"}, decSaved:"Decision saved and sent",
+    secondEye:"The model sees a strong suspicion in this area — please check again.", secondEyeAsk:"The model sees a strong fracture suspicion. Are you sure there is no fracture?",
+    keep:"Check again", sure:"I'm sure",
+    hookLabel:"Webhook URL (n8n)", hookHelp:"If empty, the page runs in demo mode and writes a local summary instead of n8n.",
+    hookTest:"Test send", hookOk:"Webhook replied ✓", hookBad:"Could not reach the URL",
+    disclaimer:"Educational model, not for clinical use. The final decision is always the doctor's.",
+    minutes:m=>m<1?"under a minute":m===1?"1 minute":`${m} minutes`,
+    resultWord:{fracture:"Fracture",normal:"Normal"}, notImage:"This file is not an image", resend:"Resend",
+    demo:(c,L)=>`${c.region?L.regions[c.region]:"Hand/wrist"} X-ray${c.age?`, age ${c.age}`:""}${c.sex?`, ${L.sexes[c.sex].toLowerCase()}`:""}. Fracture suspicion ${Math.min(99,Math.round(c.p*100))}% (${L[c.level].toLowerCase()}). ${c.level==="red"?"Urgent priority; needs orthopaedic review.":c.level==="yellow"?"Needs a doctor's look because the model is unsure.":"Routine review."}`
+  }
+};
+
+// =====================================================================
+// 2) الحالة العامة للصفحة + الحفظ في المتصفح (localStorage)
+// =====================================================================
+const KEY = "fracture-triage-v1";
+let S = { cases: [], next: 1, hook: "", chatUrl: "", lang: "ar", theme: "light" };
+try { Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+// نحفظ بعد أي تغيير (لو المساحة خلصت ما نوقف الصفحة)
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast("⚠️ storage full"); } };
+const L = () => T[S.lang];                                   // نصوص اللغة الحالية
+const $ = s => document.querySelector(s);
+// أي نص جاي من المستخدم أو الـ Webhook بنعمله escape علشان ما يتنفذش كـ HTML
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+// الوقت بصيغة ISO مع فرق التوقيت المحلي (زي 2026-11-28T16:05:00+03:00)
+function isoLocal(d = new Date()) {
+  const z = -d.getTimezoneOffset(), p = n => String(Math.floor(Math.abs(n))).padStart(2, "0");
+  const t = new Date(d.getTime() + z * 60000).toISOString().slice(0, 19);
+  return `${t}${z >= 0 ? "+" : "-"}${p(z / 60)}:${p(z % 60)}`;
+}
+// عرض الساعة (بالأرقام العربية في الواجهة العربية)
+const hhmm = iso => iso ? new Date(iso).toLocaleTimeString(S.lang === "ar" ? "ar-EG" : "en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
+const nf = n => n.toLocaleString(S.lang === "ar" ? "ar-EG" : "en");
+// النسبة المئوية (بنوقف عند 99% لأن النموذج عمره ما بيبقى متأكد 100%)
+const pct = p => { const v = Math.min(99, Math.round(p * 100)); return S.lang === "ar" ? `${nf(v)}٪` : `${v}%`; };
+const minsBetween = (a, b) => Math.max(0, Math.round((new Date(b) - new Date(a)) / 60000));
+
+// =====================================================================
+// 3) تحميل النموذج والإعدادات
+// =====================================================================
+const FEAT = "StatefulPartitionedCall/functional_2_1/densenet121_1/relu_1/Relu";          // خريطة المميزات (12×12×1024)
+const DENSE = "StatefulPartitionedCall/functional_2_1/fracture_prob_1/Cast/ReadVariableOp"; // أوزان الطبقة الأخيرة (1024)
+let model = null, CFG = null, denseW = null;
+
+async function loadModel() {
+  setPill("", L().loading);
+  try {
+    CFG = await (await fetch("config.json")).json();          // الحدود: threshold و red و yellow
+    model = await tf.loadGraphModel("model/model.json");       // النموذج نفسه (TensorFlow.js)
+    denseW = model.weights[DENSE][0].reshape([1024]);          // أوزان الطبقة الأخيرة لحساب Grad-CAM
+    const warm = () => tf.tidy(() => model.execute(tf.zeros([2, 384, 384, 3]), [FEAT, "Identity"])[1].dataSync()[0]);
+    try { if (!Number.isFinite(warm())) throw new Error("NaN"); }       // تسخين أول مرة بنفس حجم التوقع الحقيقي
+    catch (e) { console.warn("WebGL warm-up failed → CPU", e); await useCpu(); warm(); }
+    setPill("ok", L().ready); $("#modelPill").title = "backend: " + tf.getBackend();
+    $("#mAuc").textContent = CFG.test_metrics.AUC.toFixed(3);
+    $("#mRec").textContent = (CFG.test_metrics.Recall * 100).toFixed(1) + "%";
+    $("#modelInfo").textContent = `${CFG.model} · ${CFG.dataset} · AUC ${CFG.test_metrics.AUC.toFixed(3)} · Recall ${(CFG.test_metrics.Recall*100).toFixed(1)}%`;
+  } catch (e) { console.error(e); setPill("err", L().failed); }
+}
+function setPill(cls, txt, pill = "#modelPill", text = "#modelText") { $(pill).className = "pill " + cls; $(text).textContent = txt; }
+
+// =====================================================================
+// 4) تجهيز الصورة بنفس طريقة النوتبوك بالظبط
+//    رمادي ← توزيع الدرجات (0.5%–99.5%) ← تصغير مع الحفاظ على النسبة ← في نص مربع أسود 384×384
+// =====================================================================
+function readImage(file) {
+  return new Promise((ok, bad) => {
+    const img = new Image(); img.onload = () => ok(img); img.onerror = bad;
+    img.src = URL.createObjectURL(file);
+  });
+}
+function prepare(img, N = 384, pad = 0) {
+  const r = N / Math.max(img.width, img.height);
+  const w = Math.round(img.width * r), h = Math.round(img.height * r), x0 = (N - w) >> 1, y0 = (N - h) >> 1;
+  const c = document.createElement("canvas"); c.width = c.height = N;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  g.fillStyle = `rgb(${pad},${pad},${pad})`; g.fillRect(0, 0, N, N);   // الحواف: أسود للتصنيف، رمادي 114 لـ YOLO
+  g.imageSmoothingQuality = "high"; g.drawImage(img, x0, y0, w, h);
+  const d = g.getImageData(x0, y0, w, h), px = d.data, gray = new Float32Array(w * h);
+  for (let i = 0; i < gray.length; i++) gray[i] = (px[i*4] + px[i*4+1] + px[i*4+2]) / 3;   // رمادي = متوسط القنوات
+  const sorted = Float32Array.from(gray).sort();
+  const lo = sorted[Math.floor(sorted.length * 0.005)], hi = sorted[Math.floor(sorted.length * 0.995)];
+  for (let i = 0; i < gray.length; i++) {
+    const v = Math.max(0, Math.min(255, (gray[i] - lo) / (hi - lo + 1e-6) * 255));
+    px[i*4] = px[i*4+1] = px[i*4+2] = v; px[i*4+3] = 255;
+  }
+  g.putImageData(d, x0, y0);
+  c.geo = { x0, y0, w, h };   // مكان الصورة جوه المربع (علشان نرجّع إحداثيات المربعات)
+  return c;   // كانفس N×N جاهز للنموذج
+}
+
+// =====================================================================
+// 5) التوقع + Grad-CAM
+//    TTA: بنتوقع على الصورة ونسختها المقلوبة وناخد المتوسط
+//    Grad-CAM: مع طبقة GlobalAveragePooling بيساوي مجموع (المميزات × أوزان الطبقة الأخيرة)
+// =====================================================================
+function predict(canvas) {
+  return tf.tidy(() => {
+    const x = tf.browser.fromPixels(canvas).toFloat().expandDims(0);     // [1,384,384,3] أرقام 0..255
+    const both = tf.concat([x, tf.reverse(x, 2)], 0);                    // الأصلية + المقلوبة
+    const [feat, prob] = model.execute(both, [FEAT, "Identity"]);
+    const p = prob.mean().dataSync()[0];                                 // متوسط الاحتمالين
+    let cam = tf.relu(feat.slice([0,0,0,0],[1,-1,-1,-1]).squeeze().mul(denseW).sum(-1)); // 12×12
+    cam = cam.div(cam.max().add(1e-8));
+    return { p, cam: Array.from(cam.dataSync(), v => +v.toFixed(3)) };
+  });
+}
+// تصنيف اللون حسب الحدود اللي اتحددت من الـ Validation
+const levelOf = p => p >= CFG.levels.red ? "red" : p >= CFG.levels.yellow ? "yellow" : "green";
+
+// =====================================================================
+// 5ب) YOLO: تحديد مكان الكسر بمربع
+//     المدخل: صورة 640×640 (رمادي، حواف 114، أرقام 0..1) ← المخرج: 8400 مربع مقترح [x,y,w,h,ثقة]
+//     بنشيل الضعيف (أقل من 25%) ونشيل المتكرر (NMS)
+// =====================================================================
+let yolo = null; const pendingYolo = new Map();     // صور مستنية YOLO يخلص تحميل
+async function loadYolo() {
+  setPill("", L().yLoading, "#yoloPill", "#yoloText");
+  try {
+    // ملف YOLO متقسم 4 أجزاء (علشان GitHub مابيقبلش ملف أكبر من 25MB من المتصفح) ← بنجمعهم تاني
+    const parts = await Promise.all([1, 2, 3, 4].map(i => `yolo/best.onnx.part${i}`).map(async u => new Uint8Array(await (await fetch(u)).arrayBuffer())));
+    const bytes = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let off = 0;
+    for (const p of parts) { bytes.set(p, off); off += p.length; }
+    yolo = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
+    setPill("ok", L().yReady, "#yoloPill", "#yoloText");
+    for (const [id, cv] of pendingYolo) { const c = byId(id); if (c) await runYolo(c, cv); }   // الحالات اللي وصلت قبل ما يجهز
+    pendingYolo.clear();
+  } catch (e) { console.error(e); setPill("err", L().yFailed, "#yoloPill", "#yoloText"); }
+}
+async function detect(canvas) {
+  const N = 640, px = canvas.getContext("2d").getImageData(0, 0, N, N).data, x = new Float32Array(3 * N * N);
+  for (let i = 0; i < N * N; i++) x[i] = x[i + N*N] = x[i + 2*N*N] = px[i * 4] / 255;   // نفس القيمة في القنوات التلاتة (رمادي)
+  const out = (await yolo.run({ images: new ort.Tensor("float32", x, [1, 3, N, N]) })).output0.data;
+  const K = 8400, cand = [];
+  for (let i = 0; i < K; i++) {
+    const sc = out[4 * K + i]; if (sc < 0.25) continue;                 // ثقة أقل من 25% ← نتجاهله
+    const cx = out[i], cy = out[K + i], w = out[2 * K + i], h = out[3 * K + i];
+    cand.push([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2, sc]);
+  }
+  cand.sort((a, b) => b[4] - a[4]);
+  const iou = (a, b) => { const iw = Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])), ih = Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+    const I = iw * ih; return I / ((a[2]-a[0])*(a[3]-a[1]) + (b[2]-b[0])*(b[3]-b[1]) - I); };
+  const keep = []; for (const b of cand) if (keep.every(k => iou(k, b) < 0.45)) keep.push(b);   // NMS
+  // نحوّل الإحداثيات لنسبة من الصورة الأصلية (0..1) علشان نرسمها على أي حجم
+  const { x0, y0, w, h } = canvas.geo, cl = v => Math.max(0, Math.min(1, v));
+  return keep.slice(0, 5).map(b => [cl((b[0]-x0)/w), cl((b[1]-y0)/h), cl((b[2]-x0)/w), cl((b[3]-y0)/h), +b[4].toFixed(3)].map(v => +v.toFixed(4)));
+}
+async function runYolo(c, cv) {
+  try { c.boxes = await detect(cv); } catch (e) { console.error(e); c.boxes = []; }
+  save(); render();
+}
+
+// =====================================================================
+// 6) استقبال الصور (سحب وإفلات أو اختيار)
+// =====================================================================
+const drop = $("#drop"), fileInput = $("#file");
+drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } });
+["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => { e.stopPropagation(); handleFiles([...e.dataTransfer.files]); });
+// لو الصورة اتسابت في أي مكان تاني في الصفحة: المتصفح مايفتحهاش بداله، وبنحللها برضو
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => { e.preventDefault(); const fs = [...(e.dataTransfer?.files || [])]; if (fs.length) { location.hash = ""; handleFiles(fs); } });
+fileInput.addEventListener("change", () => { handleFiles([...fileInput.files]); fileInput.value = ""; });   // نسخة من الليستة قبل ما نفضّي الخانة
+
+// لو الحساب على كارت الشاشة (WebGL) فشل على جهاز معين، نحوّل للمعالج (CPU) ونحمّل النموذج تاني
+async function useCpu() {
+  if (tf.getBackend() === "cpu") throw new Error("CPU backend failed too");
+  await tf.setBackend("cpu"); await tf.ready();
+  model = await tf.loadGraphModel("model/model.json");
+  denseW = model.weights[DENSE][0].reshape([1024]);
+  $("#modelPill").title = "backend: cpu";
+}
+const isImage = f => f.type.startsWith("image/") || /\.(png|jpe?g|bmp|webp|gif)$/i.test(f.name);
+async function handleFiles(files) {
+  if (!model) { toast(L().loading); return; }
+  for (const f of files) {
+    if (!isImage(f)) { toast(L().notImage); continue; }
+    drop.classList.add("busy"); $("#drop b").textContent = L().analyzing;
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));   // نسيب الشاشة ترسم "جارٍ التحليل" الأول
+    try { await analyse(f); }
+    catch (e) { console.error(e); toast(`⚠️ ${L().uploadErr}: ${e && e.message ? e.message : e}`); }
+    finally { drop.classList.remove("busy"); $("#drop b").textContent = L().dropMain; }
+  }
+}
+async function analyse(f) {
+    const img = await readImage(f), canvas = prepare(img), cv640 = prepare(img, 640, 114);
+    let out;
+    try { out = predict(canvas); if (!Number.isFinite(out.p)) throw new Error("NaN"); }
+    catch (e) { console.warn("WebGL failed → CPU", e); await useCpu(); out = predict(canvas); }
+    const { p, cam } = out;
+    const c = {
+      id: S.next++, file: f.name, p: +p.toFixed(4), level: levelOf(p),
+      result: p >= CFG.threshold ? "fracture" : "normal",
+      arrivedAt: isoLocal(), reviewedAt: null, sentAt: null, summary: null, summaryDemo: false, sendState: "pending",
+      age: $("#fAge").value || "", sex: $("#fSex").value, region: $("#fRegion").value, cause: $("#fCause").value.trim(),
+      img: canvas.toDataURL("image/jpeg", 0.82), cam, ar: +(img.width / img.height).toFixed(4), boxes: null,
+      notes: "", decision: null, decidedAt: null
+    };
+    URL.revokeObjectURL(img.src);
+    S.cases.push(c); save(); render();
+    if (yolo) await runYolo(c, cv640); else pendingYolo.set(c.id, cv640);   // YOLO: مكان الكسر
+    sendCase(c);                                   // نبعت النتيجة لـ n8n
+}
+
+// =====================================================================
+// 7) الإرسال للـ Webhook (n8n) واستقبال الملخص
+// =====================================================================
+async function post(body) {
+  const r = await fetch(hookUrl(), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(r.status);
+  const txt = await r.text();
+  try { const j = JSON.parse(txt); const o = Array.isArray(j) ? j[0] : j; return o?.summary ?? o?.output ?? o?.text ?? ""; }
+  catch { return txt; }                            // لو الرد نص عادي
+}
+// شكل البيانات المتفق عليه: case_id, result, confidence, level, uploaded_at (+ البيانات الأساسية)
+const payload = c => ({ event: "new_case", case_id: c.id, result: c.result, confidence: c.p, level: c.level,
+  uploaded_at: c.arrivedAt, age: c.age ? +c.age : null, sex: c.sex || null, region: c.region || null,
+  injury_cause: c.cause || null, model: CFG.model, lang: S.lang,   // من غير اسم الملف: رقم الحالة هو المعرّف
+  yolo_boxes: c.boxes ? c.boxes.length : null, yolo_max_conf: c.boxes && c.boxes.length ? c.boxes[0][4] : null });
+
+async function sendCase(c) {
+  if (!hookUrl()) {                                // وضع تجريبي: ملخص محلي لين يتجهز رابط n8n
+    c.sendState = "demo"; c.summary = L().demo(c, L()); c.summaryDemo = true; save(); render(); return;
+  }
+  c.sendState = "sending"; render();
+  try { c.summary = (await post(payload(c))) || null; c.summaryDemo = false; c.sentAt = isoLocal(); c.sendState = "ok"; }
+  catch (e) { console.warn(e); c.sendState = "fail"; }
+  save(); render();
+}
+// أحداث تانية بتنرسل: المراجعة وقرار الطبيب (علشان تنحفظ في الشيت)
+async function sendEvent(body) { if (!hookUrl()) return; try { await post(body); } catch (e) { toast(L().hookBad); } }
+
+// =====================================================================
+// 8) رسم القائمة (مرتبة حسب الأولوية)
+// =====================================================================
+const RANK = { red: 0, yellow: 1, green: 2 };
+const seen = new Set();   // الحالات اللي اترسمت قبل كده (الحركة بتحصل أول مرة بس)
+function sorted() {
+  // اللي لسه ما اتراجعش فوق ← حسب اللون ← الأعلى اشتباهًا ← الأقدم وصولًا
+  return [...S.cases].sort((a, b) => (!!a.reviewedAt - !!b.reviewedAt) || (RANK[a.level] - RANK[b.level]) || (b.p - a.p) || (a.id - b.id));
+}
+// نسبة اتفاق الطبيب مع النموذج: من الحالات اللي الطبيب قرر فيها "تأكيد كسر" أو "لا يوجد كسر"
+// (قرار "يحتاج أشعة إضافية" مش بيتحسب لأنه مش رأي نهائي)
+function agreeHtml(l) {
+  const dec = S.cases.filter(c => c.decision === "confirm" || c.decision === "none");
+  const ok = dec.filter(c => (c.decision === "confirm") === (c.result === "fracture")).length;
+  const val = dec.length ? `${Math.round(ok / dec.length * 100)}%` : "—";
+  return `<span class="agree" title="${dec.length ? l.agreeOf(nf(ok), nf(dec.length)) : l.agreeNone}">🤝 ${l.agree}: <b class="num">${val}</b>
+    <small>${dec.length ? l.agreeOf(nf(ok), nf(dec.length)) : l.agreeNone}</small></span>`;
+}
+function render() {
+  const l = L(), open = S.cases.filter(c => !c.reviewedAt);
+  const cnt = k => open.filter(c => c.level === k).length;
+  // شريط الفرز: كل لون عرضه على قد عدد حالاته (بدل 4 كروت عدادات)
+  const seg = [["red", "red", cnt("red"), l.red], ["amb", "yellow", cnt("yellow"), l.yellow], ["grn", "green", cnt("green"), l.green]];
+  const done = S.cases.length - open.length;
+  $("#stats").innerHTML = `<div class="tbar">${seg.map(([k, , n]) => `<span class="${k}-c" style="--n:${n}"></span>`).join("")}</div>
+    <div class="tleg">${seg.map(([k, , n, t]) => `<span class="${k}-c"><i></i><b class="num">${nf(n)}</b>${t}</span>`).join("")}
+    <span style="--c:var(--ind)"><i></i><b class="num">${nf(done)}</b>${l.reviewedN}</span>
+    ${agreeHtml(l)}</div>`;
+  $("#queueTitle").textContent = l.queue(nf(open.length));
+  $("#list").innerHTML = S.cases.length ? sorted().map(card).join("") : `<div class="empty"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M10 17l.3-3M14 17l-.2-3M9.6 12.6 8 10.2M11 12V8.2M12.6 12V7.4M14 12.3l.8-3.6"/></svg><br>${l.empty}</div>`;
+  if (location.hash.startsWith("#case-")) showCase();
+}
+function card(c) {
+  const l = L(), done = !!c.reviewedAt, wait = minsBetween(c.arrivedAt, new Date());
+  const late = !done && c.level === "red" && wait >= 10;
+  const sum = c.summary ? `<div class="sum" dir="auto">📝 ${esc(c.summary)}${c.summaryDemo ? ` <small class="meta">(${l.demoTag})</small>` : ""}</div>`
+    : c.sendState === "fail" ? `<div class="sum wait">${l.summaryFail} · <button class="btn small ghost" data-resend="${c.id}">${l.resend}</button></div>`
+    : `<div class="sum wait">${l.summaryWait}</div>`;
+  // الحالة الجديدة بس هي اللي بتظهر بحركة (مش كل ما القائمة تتحدث)
+  const isNew = !seen.has(c.id); seen.add(c.id);
+  return `<article class="case ${c.level} ${done ? "done" : ""} ${isNew ? "new" : ""}" style="--i:${seen.size % 8}">
+    <div class="film"><img class="thumb" src="${c.img}" alt="">${c.boxes == null ? `<i class="scan"></i>` : ""}</div>
+    <div>
+      <h3>${l.caseN(nf(c.id))} <span class="tag">${done ? "✓ " + l.reviewedN : l[c.level]}</span></h3>
+      <div class="meta">${done ? l.reviewedAt(hhmm(c.reviewedAt), l.minutes(minsBetween(c.arrivedAt, c.reviewedAt)))
+        : `${l.arrived} <span class="num">${hhmm(c.arrivedAt)}</span>`}
+        ${late ? ` · <span class="late">${l.late}</span>` : ""}</div>
+      <div class="yolo meta">${c.boxes == null ? l.yWait : c.boxes.length ? l.yFound(c.boxes.length) : l.yNone}</div>
+      ${sum}
+    </div>
+    <div class="end">
+      <div class="big num" title="${l.suspicion}">${pct(c.p)}</div>
+      <a class="btn small" href="#case-${c.id}">${l.open}</a>
+      ${done ? "" : `<button class="btn small primary" data-review="${c.id}">${l.review}</button>`}
+    </div></article>`;
+}
+
+// زرار "تمت المراجعة" وإعادة الإرسال (event delegation)
+document.addEventListener("click", e => {
+  const r = e.target.closest("[data-review]"), s = e.target.closest("[data-resend]");
+  if (r) markReviewed(+r.dataset.review);
+  if (s) sendCase(byId(+s.dataset.resend));
+});
+const byId = id => S.cases.find(c => c.id === id);
+function markReviewed(id) {
+  const c = byId(id); if (!c || c.reviewedAt) return;
+  c.reviewedAt = isoLocal(); save(); render();
+  sendEvent({ event: "reviewed", case_id: c.id, reviewed_at: c.reviewedAt, wait_minutes: minsBetween(c.arrivedAt, c.reviewedAt) });
+}
+
+// =====================================================================
+// 9) صفحة ملخص الحالة (#case-7)
+// =====================================================================
+function showCase() {
+  const id = +location.hash.slice(6), c = byId(id), v = $("#caseView");
+  if (!c) { location.hash = ""; return; }
+  const l = L();
+  $("#listView").hidden = true; v.hidden = false;
+  v.innerHTML = `
+    <a class="btn small ghost back" href="#">${S.lang === "ar" ? "→" : "←"} ${l.back}</a>
+    <div class="casehead"><h2>${l.caseSummary(nf(c.id))}</h2>
+      <span class="tag" style="--c:var(--${c.level==="red"?"red":c.level==="yellow"?"amb":"grn"});padding:6px 14px;font-size:14px">${l.priority[c.level]}</span></div>
+    <div class="casegrid">
+      <div class="viewer">
+        <div class="stage"><img src="${c.img}" alt="X-ray"><canvas id="cam" width="384" height="384"></canvas>${boxSvg(c)}</div>
+        <div class="vbar"><label class="toggle" style="color:inherit;margin:0"><input type="checkbox" id="boxOn" checked> <b>${l.yBox}</b></label>
+          <span>${c.boxes == null ? l.yWait : c.boxes.length ? l.yFound(c.boxes.length) : l.yNone}</span></div>
+        <div class="vbar"><b>${l.heat}</b>
+          <input type="range" id="camOp" min="0" max="100" value="60" aria-label="${l.heat}"></div>
+        <div class="legend"><span>${l.low}</span><i></i><span>${l.high}</span></div>
+        <p class="note" style="color:#9aa4b2">${l.heatHelp}</p>
+        <p class="note" style="color:#9aa4b2">${l.yHelp}</p>
+      </div>
+      <div class="stack">
+        <div class="panel result" style="--c:var(--${c.level==="red"?"red":c.level==="yellow"?"amb":"grn"})"><h2>${l.modelResult}</h2>
+          <div class="prob num">${pct(c.p)}</div>
+          <div class="bar" style="--c:var(--${c.level==="red"?"red":c.level==="yellow"?"amb":"grn"})"><i style="width:${(c.p*100).toFixed(1)}%"></i></div>
+          <div class="meta">${l.fracture} · ${l[c.level]}</div></div>
+        <div class="panel"><h2>${l.basics}</h2>
+          <div class="fields">
+            <div><label for="cAge">${l.age}</label><input id="cAge" type="number" min="0" max="120" value="${esc(c.age)}"></div>
+            <div><label for="cSex">${l.sex}</label><select id="cSex">${opts(l.sexes, c.sex)}</select></div>
+            <div class="wide"><label for="cRegion">${l.region}</label><select id="cRegion">${opts(l.regions, c.region)}</select></div>
+            <div class="wide"><label for="cCause">${l.cause}</label><input id="cCause" value="${esc(c.cause)}"></div>
+          </div></div>
+        <div class="panel"><h2>${l.times}</h2><dl class="kv">
+          <dt>${l.tArrive}</dt><dd class="num">${hhmm(c.arrivedAt)}</dd>
+          <dt>${l.tAlert}</dt><dd class="num">${c.sentAt ? hhmm(c.sentAt) : c.sendState === "demo" ? "—" : l.notSent}</dd>
+          <dt>${l.tReview}</dt><dd class="num">${c.reviewedAt ? `${hhmm(c.reviewedAt)} · ${l.minutes(minsBetween(c.arrivedAt, c.reviewedAt))}` : l.notYet}</dd></dl></div>
+        <div class="panel"><h2>${l.initSummary}</h2><p style="margin:0">${c.summary ? esc(c.summary) : l.summaryWait}</p>
+          ${c.summaryDemo ? `<p class="note">${l.demoTag}</p>` : ""}</div>
+        <div class="panel"><h2>${l.notes}</h2><textarea id="cNotes">${esc(c.notes)}</textarea>
+          <h2 style="margin-top:14px">${l.decision}</h2>
+          <div class="decisions">${Object.entries(l.dec).map(([k, t]) => `<button class="btn ${c.decision === k ? "on" : ""}" data-dec="${k}">${k === "confirm" ? "✅ " : ""}${t}</button>`).join("")}</div>
+          <div id="eye" class="warn" style="margin-top:12px" ${c.decision === "none" && c.level === "red" ? "" : "hidden"}>⚠️ ${l.secondEye}</div>
+          ${c.reviewedAt ? "" : `<button class="btn primary" style="margin-top:12px;width:100%" data-review="${c.id}">${l.review}</button>`}
+        </div>
+      </div>
+    </div>`;
+  drawCam(c.cam, $("#cam"));
+  const op = $("#camOp"); op.oninput = () => $("#cam").style.opacity = op.value / 100; op.oninput();
+  $("#boxOn").onchange = e => { const b = $("#boxes"); if (b) b.style.display = e.target.checked ? "" : "none"; };
+  // حفظ البيانات الأساسية والملاحظات أول ما تتغير
+  [["cAge","age"],["cSex","sex"],["cRegion","region"],["cCause","cause"],["cNotes","notes"]].forEach(([el, k]) =>
+    $("#" + el).addEventListener("change", e => { c[k] = e.target.value; save(); }));
+  v.querySelectorAll("[data-dec]").forEach(b => b.onclick = () => decide(c, b.dataset.dec));
+}
+// مربعات YOLO فوق الأشعة (الإحداثيات نسبة من الصورة الأصلية ← نحطها جوه مربع 384)
+function boxSvg(c) {
+  if (!c.boxes || !c.boxes.length) return "";
+  const iw = c.ar >= 1 ? 384 : 384 * c.ar, ih = c.ar >= 1 ? 384 / c.ar : 384, ox = (384 - iw) / 2, oy = (384 - ih) / 2;
+  return `<svg id="boxes" viewBox="0 0 384 384" preserveAspectRatio="none">${c.boxes.map(([a, b, x2, y2, s]) => {
+    const X = ox + a * iw, Y = oy + b * ih, W = (x2 - a) * iw, H = (y2 - b) * ih;
+    return `<rect x="${X.toFixed(1)}" y="${Y.toFixed(1)}" width="${W.toFixed(1)}" height="${H.toFixed(1)}" rx="3"/><text x="${X.toFixed(1)}" y="${Math.max(14, Y - 5).toFixed(1)}" direction="ltr">${Math.round(s * 100)}%</text>`;
+  }).join("")}</svg>`;
+}
+const opts = (o, sel) => Object.entries(o).map(([k, t]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${t}</option>`).join("");
+
+// "العين الثانية": لو الطبيب قال "لا يوجد كسر" والنموذج شايف اشتباه قوي ← نسأله يتأكد
+async function decide(c, k) {
+  if (k === "none" && c.level === "red" && !(await ask(L().secondEyeAsk, L().sure, L().keep))) return;
+  c.decision = k; c.decidedAt = isoLocal(); c.notes = $("#cNotes").value;
+  if (!c.reviewedAt) c.reviewedAt = c.decidedAt;           // القرار = مراجعة
+  save(); showCase(); toast(L().decSaved);
+  sendEvent({ event: "doctor_decision", case_id: c.id, decision: k, notes: c.notes || null, decided_at: c.decidedAt,
+    model_level: c.level, model_result: c.result, agrees_with_model: (k === "confirm") === (c.result === "fracture") });
+}
+
+// رسم الخريطة الحرارية: 12×12 خانة بألوان jet، والمتصفح بيكبرها بنعومة لـ 384
+function drawCam(cam, canvas) {
+  const s = document.createElement("canvas"); s.width = s.height = 12;
+  const g = s.getContext("2d"), d = g.createImageData(12, 12);
+  const jet = v => [Math.min(1, Math.max(0, 1.5 - Math.abs(4*v - 3))), Math.min(1, Math.max(0, 1.5 - Math.abs(4*v - 2))), Math.min(1, Math.max(0, 1.5 - Math.abs(4*v - 1)))];
+  cam.forEach((v, i) => { const [r, gg, b] = jet(v); d.data.set([r*255, gg*255, b*255, 255*Math.min(1, 0.25 + v)], i*4); });
+  g.putImageData(d, 0, 0);
+  const G = canvas.getContext("2d"); G.clearRect(0, 0, 384, 384);
+  G.imageSmoothingEnabled = true; G.imageSmoothingQuality = "high"; G.drawImage(s, 0, 0, 384, 384);
+}
+
+// التنقل بين القائمة وصفحة الحالة
+addEventListener("hashchange", () => {
+  placeChat(); renderChips();
+  if (location.hash.startsWith("#case-")) { showCase(); scrollTo(0, 0); }
+  else { $("#caseView").hidden = true; $("#listView").hidden = false; render(); }
+});
+
+// =====================================================================
+// 10) الإعدادات، التصدير، المسح، واللغة
+// =====================================================================
+$("#settingsBtn").onclick = () => { $("#hook").value = S.hook || (CFG && CFG.webhook_url) || ""; $("#chatUrl").value = S.chatUrl || ""; $("#settings").hidden = false; $("#hook").focus(); };
+$("#setCancel").onclick = () => $("#settings").hidden = true;
+$("#setSave").onclick = () => { S.hook = $("#hook").value.trim(); S.chatUrl = $("#chatUrl").value.trim(); save(); renderChat(); $("#settings").hidden = true; render(); };
+$("#hookTest").onclick = async () => {
+  const keep = S.hook; S.hook = $("#hook").value.trim(); if (!S.hook) { S.hook = keep; return; }
+  try { const s = await post({ event: "test", case_id: 0, result: "normal", confidence: 0.12, level: "green", uploaded_at: isoLocal() });
+    toast(L().hookOk + (s ? ` — ${s.slice(0, 80)}` : "")); }
+  catch (e) { toast(L().hookBad); } finally { S.hook = keep; }
+};
+$("#csvBtn").onclick = () => {
+  const cols = ["id","file","p","level","result","arrivedAt","sentAt","reviewedAt","decision","decidedAt","age","sex","region","cause","notes","summary","boxes"];
+  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const csv = "﻿" + [cols.join(","), ...S.cases.map(c => cols.map(k => q(k === "boxes" ? (c.boxes ? c.boxes.length : "") : c[k])).join(","))].join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = `fracture-triage-${isoLocal().slice(0, 10)}.csv`; a.click();
+};
+$("#clearBtn").onclick = async () => { if (await ask(L().clearAsk, L().yes, L().no)) { S.cases = []; S.next = 1; save(); render(); } };
+// الوضع الفاتح/الغامق بزرار (شمس/قمر)، والاختيار بيتحفظ ومش بيمشي مع إعدادات الجهاز
+// anim = true ← نخلي التحويل ناعم (الألوان تتغير على مدار نص ثانية)
+// أي خطأ مش متوقع يظهر للمستخدم كرسالة (بدل ما الصفحة تسكت ومحدش يعرف إيه اللي حصل)
+addEventListener("error", e => { if (e.message && !/ResizeObserver/.test(e.message)) toast(`⚠️ ${e.message}`); });
+addEventListener("unhandledrejection", e => toast(`⚠️ ${e.reason && e.reason.message ? e.reason.message : e.reason}`));
+
+function applyTheme(anim) {
+  const r = document.documentElement;
+  if (anim) { r.classList.add("theming"); setTimeout(() => r.classList.remove("theming"), 500); }
+  r.dataset.theme = S.theme;
+  const t = S.theme === "dark" ? L().themeLight : L().themeDark;
+  $("#themeBtn").setAttribute("aria-label", t); $("#themeBtn").title = t;
+}
+$("#themeBtn").onclick = () => { S.theme = S.theme === "dark" ? "light" : "dark"; save(); applyTheme(true); };
+$("#langBtn").onclick = () => { S.lang = S.lang === "ar" ? "en" : "ar"; save(); applyLang(); };
+
+// نافذة سؤال (بترجع true أو false)
+function ask(text, yes, no) {
+  return new Promise(res => {
+    $("#askText").textContent = text; $("#askYes").textContent = yes; $("#askNo").textContent = no; $("#ask").hidden = false;
+    $("#askYes").onclick = () => { $("#ask").hidden = true; res(true); };
+    $("#askNo").onclick = () => { $("#ask").hidden = true; res(false); };
+  });
+}
+let tt; function toast(m) { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3200); }
+addEventListener("keydown", e => { if (e.key === "Escape") { $("#settings").hidden = true; if (!$("#ask").hidden) $("#askNo").click(); } });
+
+// تطبيق اللغة: الاتجاه (يمين/شمال) + كل النصوص
+function applyLang() {
+  const l = L(); document.documentElement.lang = S.lang; document.documentElement.dir = S.lang === "ar" ? "rtl" : "ltr";
+  document.title = l.title; $("#langBtn").textContent = S.lang === "ar" ? "English" : "العربية";
+  document.querySelectorAll("[data-t]").forEach(el => { el.textContent = l[el.dataset.t]; });
+  $("#mImg").textContent = "20,327"; $("#chatIn").placeholder = l.chatPh;
+  $("#settingsBtn").setAttribute("aria-label", l.settings); $("#settingsBtn").title = l.settings; applyTheme(false);
+  [["#fSex", l.sexes], ["#fRegion", l.regions]].forEach(([s, o]) => { const v = $(s).value; $(s).innerHTML = opts(o, v); });
+  setPill($("#modelPill").classList.contains("ok") ? "ok" : $("#modelPill").classList.contains("err") ? "err" : "", model ? l.ready : $("#modelPill").classList.contains("err") ? l.failed : l.loading);
+  const yp = $("#yoloPill").classList; setPill(yp.contains("ok") ? "ok" : yp.contains("err") ? "err" : "", yolo ? l.yReady : yp.contains("err") ? l.yFailed : l.yLoading, "#yoloPill", "#yoloText");
+  render(); renderChat();
+}
+
+// تحديث "انتظرت كذا دقيقة" و"تجاوزت 10 دقايق" كل نص دقيقة
+setInterval(() => { if (!location.hash.startsWith("#case-")) render(); }, 30000);
+
+// =====================================================================
+// 11) المساعد الذكي (شات بوت)
+//     الصفحة بتبعت السؤال + ملخص الحالة المفتوحة (من غير الصورة) لـ Cloudflare Worker
+//     والـ Worker هو اللي فيه مفتاح Gemini (المفتاح عمره ما بيظهر في كود الصفحة)
+//     لو رابط الـ Worker فاضي ← ردود تجريبية جاهزة من الصفحة نفسها
+// =====================================================================
+const chat = { msgs: [], busy: false };
+// الرابط: من الإعدادات، ولو فاضي من config.json (assistant_url) علشان يشتغل لأي حد يفتح الموقع
+// رابط n8n: لو المستخدم كتب رابط في الإعدادات ياخده، وإلا ياخد الرابط الثابت من config.json
+function hookUrl() { return S.hook || (CFG && CFG.webhook_url) || ""; }
+const chatEndpoint = () => S.chatUrl || (CFG && CFG.assistant_url) || "";
+const currentCase = () => location.hash.startsWith("#case-") ? byId(+location.hash.slice(6)) : null;
+
+// السياق اللي بيتبعت مع السؤال: أرقام ونصوص بس، من غير أي صورة
+function chatContext() {
+  const c = currentCase(), open = S.cases.filter(x => !x.reviewedAt), n = k => open.filter(x => x.level === k).length;
+  const ctx = {
+    page: c ? "case" : "worklist",
+    model: CFG ? { name: CFG.model, dataset: CFG.dataset, threshold: CFG.threshold, levels: CFG.levels, test_metrics: CFG.test_metrics } : null,
+    worklist: { total: S.cases.length, waiting: open.length, red: n("red"), yellow: n("yellow"), green: n("green") }
+  };
+  if (c) ctx.case = {
+    case_id: c.id, level: c.level, suspicion_percent: Math.min(99, Math.round(c.p * 100)), model_result: c.result,
+    yolo_boxes: c.boxes ? c.boxes.length : null, yolo_confidence_percent: c.boxes ? c.boxes.map(b => Math.round(b[4] * 100)) : null,
+    age: c.age || null, sex: c.sex || null, region: c.region || null, injury_cause: c.cause || null,
+    summary: c.summary || null, doctor_decision: c.decision, doctor_notes: c.notes || null,
+    reviewed: !!c.reviewedAt, waiting_minutes: minsBetween(c.arrivedAt, c.reviewedAt || new Date())
+  };
+  return ctx;
+}
+
+// تنسيق بسيط للرد: **عريض** ، سطور ، نقط
+const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^\s*[-*•]\s+/gm, "• ").replace(/\n/g, "<br>");
+
+function renderChat() {
+  const l = L();
+  $("#chatDemo").hidden = !!chatEndpoint();
+  $("#msgs").innerHTML = [{ role: "bot", text: l.chatHello }, ...chat.msgs]
+    .map(m => `<div class="msg ${m.role === "user" ? "user" : "bot"}" dir="auto">${fmt(m.text)}</div>`).join("")
+    + (chat.busy ? `<div class="msg bot typing"><i></i><i></i><i></i></div>` : "");
+  $("#msgs").scrollTop = $("#msgs").scrollHeight;
+  $("#chatSend").disabled = chat.busy;
+  renderChips();
+}
+function renderChips() {
+  const l = L(), list = currentCase() ? l.chipsCase : l.chipsList;
+  $("#chips").innerHTML = list.map(t => `<button class="chip" type="button">${esc(t)}</button>`).join("");
+}
+$("#chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) ask2(b.textContent); });
+$("#chatForm").addEventListener("submit", e => { e.preventDefault(); const q = $("#chatIn").value.trim(); if (q) { $("#chatIn").value = ""; ask2(q); } });
+// مكان الشات: في صفحة القائمة على الشاشات الكبيرة بيبقى ثابت تحت "رفع الصور" (docked)
+// وفي صفحة الحالة أو الموبايل بيبقى نافذة بتفتح من الزرار العائم — والمحادثة نفسها واحدة
+const wide = matchMedia("(min-width: 901px)");
+function placeChat() {
+  const el = $("#chat"), dock = wide.matches && !location.hash.startsWith("#case-");
+  if (dock) { if (el.parentElement !== $("#dock")) $("#dock").appendChild(el); el.classList.add("docked"); el.hidden = false; $("#fab").hidden = true; }
+  else { if (el.parentElement !== document.body) document.body.appendChild(el); el.classList.remove("docked"); $("#fab").hidden = false; el.hidden = !chat.open; }
+}
+wide.addEventListener("change", placeChat);
+const openChat = on => { chat.open = on; placeChat(); $("#fab").setAttribute("aria-expanded", on); if (on || $("#chat").classList.contains("docked")) { renderChat(); if (on) $("#chatIn").focus(); } };
+$("#fab").onclick = () => openChat(!chat.open);
+// زراير البانر: "ارفع صورة أشعة" بيفتح اختيار الملفات، و"اسأل المساعد" بيروح للشات
+$("#heroUpload").onclick = () => fileInput.click();
+$("#heroAsk").onclick = () => { if ($("#chat").classList.contains("docked")) { $("#chat").scrollIntoView({ behavior: "smooth", block: "center" }); $("#chatIn").focus({ preventScroll: true }); } else openChat(true); };
+$("#chatX").onclick = () => openChat(false);
+
+async function ask2(q) {
+  if (chat.busy) return;
+  chat.msgs.push({ role: "user", text: q.slice(0, 600) }); chat.busy = true; renderChat();
+  let reply;
+  if (!chatEndpoint()) {                              // وضع تجريبي
+    await new Promise(r => setTimeout(r, 500));
+    reply = demoAnswer(q);
+  } else {
+    try {
+      const r = await fetch(chatEndpoint(), { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lang: S.lang, messages: chat.msgs.slice(-12), context: chatContext() }) });
+      const j = await r.json();
+      reply = r.ok && j.reply ? j.reply : L().chatErr;
+    } catch (e) { console.warn(e); reply = L().chatErr; }
+  }
+  chat.msgs.push({ role: "bot", text: reply }); chat.busy = false; renderChat();
+}
+
+// ردود الوضع التجريبي: بتستخدم بيانات الحالة الحقيقية، بس من غير ذكاء اصطناعي
+function demoAnswer(q) {
+  const ar = S.lang === "ar", c = currentCase(), s = q.toLowerCase(), has = (...w) => w.some(x => s.includes(x));
+  const lv = CFG ? CFG.levels : { red: 0.43, yellow: 0.05 }, P = v => `${Math.round(v * 100)}%`;
+  const m = CFG ? CFG.test_metrics : { AUC: 0.969, Recall: 0.928, Precision: 0.95, Accuracy: 0.92 };
+  const yoloTxt = x => x.boxes == null ? (ar ? "ما زال YOLO يبحث عن مكان الكسر." : "YOLO is still looking.")
+    : x.boxes.length ? (ar ? `حدّد YOLO ${x.boxes.length} ${x.boxes.length === 1 ? "مكانًا" : "أماكن"} للكسر (أعلى ثقة ${P(x.boxes[0][4])}).` : `YOLO marked ${x.boxes.length} location(s) (top confidence ${P(x.boxes[0][4])}).`)
+    : (ar ? "لم يجد YOLO مكان كسر واضحًا." : "YOLO found no clear fracture location.");
+  if (has("مربع", "yolo", "box"))
+    return ar ? "**المربع الأحمر** من نموذج YOLO، وهو الذي يحدد **مكان الكسر** على الصورة، والرقم فوقه يمثل ثقة النموذج.\n" + (c ? yoloTxt(c) + "\n" : "") + "يمكنك إخفاؤه أو إظهاره من خانة «مكان الكسر (YOLO)» أسفل الصورة."
+      : "The **red box** comes from the YOLO model and marks **where the fracture is**; the number is its confidence.\n" + (c ? yoloTxt(c) + "\n" : "") + "You can toggle it under the image.";
+  if (has("حرار", "خريطة", "grad", "heat"))
+    return ar ? "**الخريطة الحرارية (Grad-CAM)** توضح أين ركّز النموذج عند اتخاذ قراره: الأحمر أكثر تأثيرًا والأزرق أقل.\nوهي **توضيحية** ولا تحدد مكان الكسر بدقة، لذلك أضفنا مربعات YOLO. يمكنك التحكم في وضوحها من الشريط أسفل الصورة."
+      : "The **heat map (Grad-CAM)** shows where the model looked: red = most influence, blue = least.\nIt's **illustrative**, not an exact location, which is why we added YOLO boxes. Use the slider to adjust it.";
+  if (has("خطو", "الجاي", "next", "do now"))
+    return !c ? (ar ? "ابدأ بالحالات **الحمراء** في أعلى القائمة، ثم الصفراء، ثم الخضراء. افتح أي حالة لرؤية التفاصيل." : "Start with the **red** cases at the top, then yellow, then green. Open a case to see details.")
+      : ar ? `${c.level === "red" ? "الحالة **عاجلة**: يُفضّل أن يراجعها طبيب العظام الآن." : c.level === "yellow" ? "النموذج **غير متأكد**، فالحالة تحتاج نظرة الطبيب." : "الحالة **سليمة غالبًا**، والمراجعة عادية."}\nبعد المراجعة اختر قرار الطبيب (تأكيد كسر / لا يوجد كسر / يحتاج أشعة إضافية)، واكتب ملاحظاتك، وسيُحفظ القرار ويُرسل.`
+      : `${c.level === "red" ? "This case is **urgent**: an orthopaedic review now is best." : c.level === "yellow" ? "The model is **unsure**, so a doctor should look." : "Likely **normal**, routine review."}\nAfter reviewing, choose the doctor's decision and add notes; it is saved and sent.`;
+  if (has("نتيج", "الحالة", "result", "this case", "explain"))
+    return !c ? (ar ? "افتح أي حالة من القائمة (زر «فتح الحالة») وسأشرح لك نتيجتها بالتفصيل." : "Open any case from the worklist and I'll explain its result.")
+      : ar ? `**حالة ${c.id}**: نسبة اشتباه الكسر **${Math.min(99, Math.round(c.p * 100))}%**، يعني ${L()[c.level]}.\n${yoloTxt(c)}\n${c.level === "red" ? "النسبة أعلى من حد اللون الأحمر، فالنموذج واثق من وجود كسر ونقلها إلى أعلى القائمة." : c.level === "yellow" ? "النسبة في المنطقة الوسطى، لذا يطلب النموذج رأي الطبيب." : "النسبة أقل من حد اللون الأخضر، فاحتمال الكسر ضعيف."}\nالقرار النهائي دائمًا للطبيب.`
+      : `**Case ${c.id}**: fracture suspicion **${Math.min(99, Math.round(c.p * 100))}%** (${L()[c.level].toLowerCase()}).\n${yoloTxt(c)}\nThe final decision is always the doctor's.`;
+  if (has("لون", "ألوان", "الوان", "أحمر", "أصفر", "أخضر", "colour", "color", "red", "yellow", "green"))
+    return ar ? `• 🔴 **أحمر** (${P(lv.red)} أو أكثر): اشتباه قوي بكسر، أولوية عاجلة.\n• 🟡 **أصفر** (${P(lv.yellow)} إلى ${P(lv.red)}): النموذج غير متأكد، يحتاج نظرة الطبيب.\n• 🟢 **أخضر** (أقل من ${P(lv.yellow)}): غالبًا سليم.\nاختيرت هذه الحدود من بيانات التحقق حتى لا يفوت أي كسر.`
+      : `• 🔴 **Red** (${P(lv.red)}+): strong suspicion, urgent.\n• 🟡 **Yellow** (${P(lv.yellow)}–${P(lv.red)}): unsure, needs a doctor.\n• 🟢 **Green** (below ${P(lv.yellow)}): likely normal.\nThresholds were chosen on validation data to avoid missing fractures.`;
+  if (has("دق", "موثوق", "auc", "recall", "accura"))
+    return ar ? `على بيانات اختبار لمرضى لم يرهم النموذج (2,960 صورة):\n• **AUC** ${m.AUC.toFixed(3)}\n• اكتشف **${P(m.Recall)}** من الكسور\n• عندما يقول «كسر» يكون محقًا في **${P(m.Precision)}** من المرات\nوهو نموذج تعليمي وليس للاستخدام السريري.`
+      : `On test data from unseen patients (2,960 images):\n• **AUC** ${m.AUC.toFixed(3)}\n• Caught **${P(m.Recall)}** of fractures\n• Correct **${P(m.Precision)}** of the time when it says fracture\nEducational model, not for clinical use.`;
+  if (has("استخدم", "أستخدم", "ارفع", "رفع", "use", "upload", "how"))
+    return ar ? "1. اسحب صور الأشعة إلى المربع أو اضغط عليه (يمكنك رفع أكثر من صورة).\n2. يرتّبها النموذج تلقائيًا: الأحمر في الأعلى.\n3. افتح الحالة لرؤية الخريطة الحرارية ومكان الكسر.\n4. اختر قرار الطبيب واضغط «تمت المراجعة».\nتُحلَّل الصور داخل المتصفح ولا تخرج من الجهاز."
+      : "1. Drop X-rays into the box (several at once is fine).\n2. The model sorts them: red on top.\n3. Open a case to see the heat map and fracture location.\n4. Choose the doctor's decision and mark reviewed.\nImages are analysed in the browser and never leave the device.";
+  return ar ? "سؤال جيد! في الوضع التجريبي أستطيع الإجابة عن: نتيجة الحالة، ومعنى الألوان، والخريطة الحرارية، ومربعات YOLO، ودقة النموذج، وطريقة الاستخدام. وبعد ربط Gemini أستطيع الإجابة عن أي سؤال."
+    : "Good question! In demo mode I can explain: a case's result, the colours, the heat map, YOLO boxes, model accuracy and how to use the page. Once Gemini is connected I can answer anything.";
+}
+
+applyLang(); placeChat(); renderChat();
+loadModel().then(loadYolo);   // الأول نموذج التصنيف، وبعده YOLO (أكبر في الحجم)
+}
+</script>
+</body>
+</html>
