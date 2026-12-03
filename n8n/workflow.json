@@ -1,0 +1,47 @@
+{
+  "name": "Ridax – Fracture Triage Webhook",
+  "nodes": [
+    {
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "fracture",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fracture",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      }
+    },
+    {
+      "name": "Build Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [250, 0],
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || {};\nconst lvl = { red: '🔴 أولوية عالية', yellow: '🟡 متوسطة', green: '🟢 منخفضة' }[b.level] || '';\nlet summary = 'تم الاستلام';\nif (b.event === 'new_case') {\n  summary = `حالة #${b.case_id}: ${b.result === 'fracture' ? 'اشتباه كسر' : 'غالبًا سليمة'} بثقة ${Math.round((b.confidence || 0) * 100)}% — ${lvl}`;\n} else if (b.event === 'reviewed') {\n  summary = `تمت مراجعة الحالة #${b.case_id}`;\n} else if (b.event === 'doctor_decision') {\n  summary = `تم تسجيل قرار الطبيب للحالة #${b.case_id}`;\n}\nreturn [{ json: { summary } }];"
+      }
+    },
+    {
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [500, 0],
+      "parameters": {
+        "respondWith": "firstIncomingItem"
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{ "node": "Build Summary", "type": "main", "index": 0 }]]
+    },
+    "Build Summary": {
+      "main": [[{ "node": "Respond to Webhook", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {}
+}
