@@ -1,15 +1,13 @@
-# 🦴 Smart Fracture Triage · فرز الكسور الذكي
+# 🦴 Smart Fracture Triage
 
 A web page that sorts hand & wrist X-rays by fracture suspicion, so suspected fractures reach the doctor first.
 Everything runs **inside the browser** — the image never leaves the device.
-
-صفحة ويب ترتّب صور أشعة اليد والمعصم حسب احتمال وجود كسر، لتصل الحالات المشتبه بها إلى الطبيب أولًا. يعمل النموذج بالكامل داخل المتصفح، ولا تغادر الصورة جهاز المستخدم.
 
 🔗 **Live demo:** https://radix-triage.pages.dev
 
 Built by **Team Radix** for the *AI in Healthcare Hackathon* — Riyadh Elm University (CTB Club), Track 1.
 
-## The idea · فكرة المشروع
+## The idea
 
 **The problem.** In a busy emergency department, X-rays are usually read in the order they arrive. A child with a real wrist fracture can wait behind several normal images, and subtle fractures are easy to miss when the radiologist is under pressure.
 
@@ -23,8 +21,8 @@ Built by **Team Radix** for the *AI in Healthcare Hackathon* — Riyadh Elm Univ
 
 The doctor sees *why* the model is suspicious (Grad-CAM heat map + YOLO boxes on the fracture), can ask the AI assistant to explain the numbers, and then records the final decision.
 
-**المشكلة:** تُقرأ صور الأشعة في أقسام الطوارئ غالبًا بترتيب وصولها، فقد تنتظر حالة كسر حقيقية خلف عدد كبير من الصور السليمة.
-**الحل:** لا يحل Ridax محل الطبيب في التشخيص، بل يعيد ترتيب قائمة الانتظار. تحصل كل صورة على مستوى أولوية (أحمر / أصفر / أخضر)، وتتقدم الحالات الحمراء إلى أعلى القائمة وتُطلق تنبيهًا تلقائيًا عبر n8n، ويبقى القرار النهائي للطبيب دائمًا.
+### Why n8n?
+A real deployment would plug Ridax into the hospital's own systems (HIS / RIS / PACS) so results reach the worklist, trigger alerts and are stored in the patient record. We don't have access to a hospital system for this prototype, so **n8n stands in for it**: it receives every result, decision and review event exactly as a hospital system would, sends back a summary, and can alert the doctor and log the case. This lets the model run end to end as a complete workflow instead of a standalone demo. In production, the n8n webhook would be replaced by (or connected to) the hospital's integration interface, e.g. HL7 / FHIR, without changing the model.
 
 ### Workflow
 
@@ -53,7 +51,7 @@ flowchart LR
 | Explainability | Grad-CAM heat map computed in the browser |
 | Localisation | YOLOv8s fracture boxes — ONNX Runtime Web (`yolo/`, split in four parts) |
 | Settings | `config.json`: decision threshold and the red / yellow / green levels (chosen on validation) |
-| Automation | Each result is POSTed as JSON to an n8n webhook; the `summary` returned is shown under the case (`n8n/`) |
+| Automation (hospital-system stand-in) | Each result is POSTed as JSON to an n8n webhook; the `summary` returned is shown under the case (`n8n/`) |
 | AI assistant | Chat that explains results using the open case's numbers (never the image). Runs through a Cloudflare Worker that holds the Gemini key (`worker/`); demo replies until it's connected |
 | Interface | Arabic / English, light / dark mode toggle, works on mobile |
 
@@ -64,6 +62,8 @@ flowchart LR
 Data: GRAZPEDWRI-DX (Nagy et al., *Scientific Data* 9, 222, 2022), split by patient 70/15/15 with no patient in two splits.
 
 ## n8n automation
+
+n8n acts as a **stand-in for the hospital system** (see [Why n8n?](#why-n8n)).
 
 The page sends every event to the URL in `config.json` → `webhook_url`:
 
@@ -89,7 +89,7 @@ Also sent: `reviewed` and `doctor_decision` events. The webhook replies with `{"
      -H "Content-Type: application/json" \
      -d '{"event":"new_case","case_id":5,"result":"fracture","confidence":0.91,"level":"red"}'
    ```
-   Expected reply: `{"summary":"حالة #5: اشتباه كسر بثقة 91% — 🔴 أولوية عالية"}`
+   Expected reply: `{"summary":"..."}` — a one-line summary of the case (case number, result, confidence and priority level).
 
 > The browser calls the webhook directly, so **Allowed Origins (CORS)** on the Webhook node must allow your site (`*` or `https://radix-triage.pages.dev`). Without it the request is blocked and no summary appears.
 
@@ -105,4 +105,3 @@ See `worker/README.md` (Gemini key + free Cloudflare Worker, about 7 minutes). T
 Any static server, e.g. `python -m http.server` in this folder, then open `http://localhost:8000`.
 
 > ⚠️ Educational model, not for clinical use. The final decision is always the doctor's.
-> ⚠️ نموذج تعليمي، وليس للاستخدام السريري. القرار النهائي للطبيب دائمًا.
